@@ -71,7 +71,6 @@
     rauchfrei: ['Heute geraucht'],
     lager: ['Nachkaufen'],
     lougenusscockpit: ['Lieferungen', 'Neue Anfragen'],
-    unterstuetzung: ['Offener Betrag'],
     bugoutbag: ['Läuft bald ab'],
     fuerdich: ['Nächste Tage und Geschenke'],
     bucketshot: ['Offene Shots'],
