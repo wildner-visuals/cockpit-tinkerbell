@@ -36,16 +36,16 @@
     <div class="login-karte">
       <div class="ringe" aria-hidden="true"><span></span><span></span><span></span></div>
       <h1>Cockpit</h1>
-      <p class="leise">Trete einer Gruppe mit Code bei oder lege eine eigene an.</p>
+      <p class="leise" id="gruppe-text"></p>
       <form id="beitritt-form" class="block">
-        <label class="leise" for="code">Gruppencode</label>
+        <label class="leise" for="code" id="code-label"></label>
         <input id="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC-DEF-GHJ" required>
         <button type="submit" class="knopf">Beitreten</button>
       </form>
       <form id="anlage-form" class="block">
-        <label class="leise" for="gruppen-name">Oder eigene Gruppe anlegen</label>
+        <label class="leise" for="gruppen-name" id="anlage-text"></label>
         <input id="gruppen-name" type="text" maxlength="40" placeholder="z. B. Unsere Familie" required>
-        <button type="submit" class="knopf zweit">Gruppe anlegen</button>
+        <button type="submit" class="knopf zweit" id="anlage-knopf"></button>
       </form>
       <p class="fehler" id="gruppe-fehler" role="alert"></p>
     </div>

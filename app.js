@@ -11,6 +11,10 @@
   const SITZUNG = 'cockpit.sitzung';
   const DOMAIN = '@haushalt.local';
   document.body.dataset.farben = C.farben || 'user';
+  // Wörter je Fassung: Julius sagt „Account“ (persönlich), Gruppen bleiben für Apps mit mehreren Personen.
+  const WORTE = C.farben === 'user'
+    ? { wort: 'Account', text: 'Mit Code auf einen Account zugreifen oder einen neuen Account anlegen.', neu: 'Oder neuen Account anlegen', knopf: 'Account anlegen', code: 'Account-Code' }
+    : { wort: 'Gruppe', text: 'Trete einer Gruppe mit Code bei oder lege eine eigene an.', neu: 'Oder eigene Gruppe anlegen', knopf: 'Gruppe anlegen', code: 'Gruppencode' };
 
   // Alle Apps mit eigener Seite (Dashboard). Jarvis bleibt Julius' eigene Oberfläche.
   let APPS = [
@@ -48,12 +52,12 @@
   function gruppeSpeichern(g) { if (g) localStorage.setItem(SCHLUESSEL, JSON.stringify(g)); else localStorage.removeItem(SCHLUESSEL); }
 
   /* ---------- Datenbank (nur Gruppenfunktionen, kein Konto) ---------- */
-  async function rpc(fn, body) {
+  async function rpc(fn, body, token) {
     let r;
     try {
       r = await fetch(C.url + '/rest/v1/rpc/' + fn, {
         method: 'POST', cache: 'no-store',
-        headers: { apikey: C.key, 'Content-Type': 'application/json' },
+        headers: Object.assign({ apikey: C.key, 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}),
         body: JSON.stringify(body)
       });
     } catch (e) { throw new Error('Keine Verbindung. Du siehst den letzten Stand.'); }
@@ -103,6 +107,27 @@
   /* ---------- Konto (Anmeldung als Person) ---------- */
   // Auf diesem Gerät merkt sich die App nur den Namen. Das Passwort wird bei Supabase geprüft.
   function sitzungLesen() { try { return JSON.parse(localStorage.getItem(SITZUNG) || 'null'); } catch (e) { return null; } }
+  // Sitzung: Name plus Anmeldetoken (für die Konto-Gruppe in der Datenbank), wird per Refresh-Token erneuert.
+  function kontoSpeichern(t, name) {
+    localStorage.setItem(SITZUNG, JSON.stringify({ name, token: t.access_token, refresh: t.refresh_token, ablauf: Date.now() + (t.expires_in || 3600) * 1000 }));
+  }
+  async function kontoToken() {
+    const s = sitzungLesen();
+    if (!s || !s.token) return null;
+    if (s.ablauf && Date.now() < s.ablauf - 60000) return s.token;
+    let r;
+    try {
+      r = await fetch(C.url + '/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST', cache: 'no-store',
+        headers: { apikey: C.key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: s.refresh })
+      });
+    } catch (e) { return s.token; }          // offline: letzter Stand
+    if (!r.ok) { localStorage.removeItem(SITZUNG); return null; }
+    const t = await r.json();
+    kontoSpeichern(t, s.name);
+    return t.access_token;
+  }
   $('konto-text').textContent = 'Anmelden als ' + C.anzeigename + '.';
   $('konto-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -114,15 +139,23 @@
         body: JSON.stringify({ email: C.konto + DOMAIN, password: $('passwort').value })
       });
       if (!r.ok) throw new Error(r.status === 400 ? 'Passwort stimmt nicht.' : 'Anmeldung fehlgeschlagen (' + r.status + ').');
-      localStorage.setItem(SITZUNG, JSON.stringify({ name: C.anzeigename }));
+      kontoSpeichern(await r.json(), C.anzeigename);
       $('passwort').value = '';
       starten();
     } catch (err) { $('konto-fehler').textContent = err.message; }
   });
   $('abmelden').hidden = OHNE_KONTO;
   $('anlage-form').hidden = OHNE_KONTO;
+  $('gruppe-text').textContent = WORTE.text;
+  $('code-label').textContent = WORTE.code;
+  $('anlage-text').textContent = WORTE.neu;
+  $('anlage-knopf').textContent = WORTE.knopf;
+  $('gruppe-wechseln').setAttribute('aria-label', WORTE.wort + ' wechseln');
+  // Konto-Fassung (Tinkerbell): ein fester Account pro Anmeldung, kein Wechseln
+  $('gruppe-wechseln').hidden = !OHNE_KONTO && C.farben !== 'user';
   $('abmelden').addEventListener('click', () => {
     localStorage.removeItem(SITZUNG);
+    gruppeSpeichern(null);
     gruppe = null; feeds = {}; auswahl = {};
     zeige('konto');
   });
@@ -152,12 +185,12 @@
       gruppe = { id: neu[0].id, name: neu[0].name, code: neu[0].code };
       gruppeSpeichern(gruppe);
       gruppeFehler('');
-      meldung('Gruppe angelegt. Code: ' + gruppe.code + ' (den Code an andere weitergeben)', 'erfolg');
+      meldung(WORTE.wort + ' angelegt. Code: ' + gruppe.code + ' (den Code an andere weitergeben)', 'erfolg');
       starten();
     } catch (err) { gruppeFehler(err.message); }
   });
   $('gruppe-wechseln').addEventListener('click', () => {
-    if (!confirm('Gruppe wechseln? Die Daten bleiben in der Datenbank.')) return;
+    if (!confirm(WORTE.wort + ' wechseln? Die Daten bleiben in der Datenbank.')) return;
     gruppeSpeichern(null); gruppe = null; feeds = {}; auswahl = {};
     zeige('gruppe');
   });
@@ -403,7 +436,6 @@
   }
 
   async function starten() {
-    if (!OHNE_KONTO && !sitzungLesen()) { zeige('konto'); return; }
     await sichtbarkeitAnwenden();
     if (OHNE_KONTO) {
       // Gast-Cockpit: Gruppencode aus dem Link (?code=…), sonst nur der Beitritt-Schirm
@@ -411,14 +443,18 @@
       if (!gruppe && link) { const c = link.trim().toUpperCase(); history.replaceState(null, '', location.pathname); await beitreten(c); return; }
       $('person').textContent = '';
     } else {
+      // Mit Konto: der Account gehört zur Anmeldung und liegt in der Datenbank, nicht nur auf dem Gerät.
+      const tok = await kontoToken();
+      if (!tok) { zeige('konto'); return; }
       $('person').textContent = 'Angemeldet als ' + sitzungLesen().name;
-    }
-    if (!OHNE_KONTO && !gruppe && C.farben === 'user') {
-      // Julius' Fassung: eigene Gruppe für sich selbst, beim ersten Start angelegt
-      try {
-        const neu = await rpc('grp_create', { p_name: C.gruppenName });
-        if (neu && neu[0]) { gruppe = { id: neu[0].id, name: neu[0].name, code: neu[0].code }; gruppeSpeichern(gruppe); }
-      } catch (err) { meldung(err.message, 'fehler'); }
+      // Tinkerbell (Partner-Fassung): immer ihr Account, ohne Code. Julius' Fassung nimmt den Account auf diesem Gerät.
+      if (C.farben !== 'user') gruppe = null;
+      if (!gruppe) {
+        try {
+          const konto = await rpc('konto_gruppe', { p_name: C.gruppenName }, tok);
+          if (konto && konto[0]) { gruppe = { id: konto[0].id, name: konto[0].name, code: konto[0].code }; gruppeSpeichern(gruppe); }
+        } catch (err) { meldung(err.message, 'fehler'); }
+      }
     }
     if (!gruppe) { zeige('gruppe'); return; }
     zeige('app');
