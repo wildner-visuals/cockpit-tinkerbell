@@ -49,7 +49,7 @@
     { key: 'finanzrechner', name: 'Finanzrechner', url: 'https://wildner-visuals.github.io/finanzrechner/', c: '#4fd1b8' },
     { key: 'fuerdich', name: 'Für dich', url: 'https://wildner-visuals.github.io/fuer-dich/', c: '#ff8fb1' },
     { key: 'habit', name: 'Habit-Tracker', url: 'https://wildner-visuals.github.io/habit-tracker/', c: '#6ee7a8' },
-    { key: 'haus', name: 'Haus-Cockpit', url: 'https://wildner-visuals.github.io/haus-cockpit/', c: '#ff7a7a' },
+    { key: 'haus', grp: 'haus-cockpit', name: 'Haus-Cockpit', url: 'https://wildner-visuals.github.io/haus-cockpit/', c: '#ff7a7a' },
     { key: 'kochbuch', name: 'Kochbuch', url: 'https://wildner-visuals.github.io/kochbuch-app/', c: '#ff9f6e' },
     { key: 'lager', name: 'Lager', url: 'https://wildner-visuals.github.io/lager/', c: '#d9b98a' },
     { key: 'levelirl', name: 'Level IRL', url: 'https://wildner-visuals.github.io/level-irl/', c: '#b4f06a' },
@@ -73,7 +73,8 @@
     lougenuss: ['Lieferungen'],
     bugoutbag: ['Läuft bald ab'],
     fuerdich: ['Heute für den Schatz'],
-    bucketshot: ['Offene Shots']
+    bucketshot: ['Offene Shots'],
+    finanzrechner: ['Fixkosten', 'Ausgaben im Monat']
   };
   // Ohne Konto (Gast-Cockpit): nur Apps, die über Gruppen geschützt sind. Konto-Apps bleiben persönlich.
   const OHNE_KONTO = !C.konto && !REG;
@@ -272,7 +273,7 @@
   /* ---------- Daten laden ---------- */
   async function alleLaden() {
     stand('Lade …');
-    const ergebnisse = await Promise.allSettled(APPS.map((a) => lesen(a.key)));
+    const ergebnisse = await Promise.allSettled(APPS.map((a) => lesen(a.grp || a.key)));
     feeds = {};
     let fehler = 0;
     ergebnisse.forEach((r, i) => {
