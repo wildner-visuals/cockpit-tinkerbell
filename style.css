@@ -26,6 +26,15 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); touch-action: pan-x pan-y; }
+
+/* Partner-Fassung (Tinkerbell): Boho, Holzoptik-Akzente, Bernstein. Werte wie vorschau-cockpit.html */
+[data-farben="partner"] {
+  --bg: #1E1510; --flaeche: #2E2016; --flaeche2: #3D2B1E; --linie: rgba(177,138,86,0.3);
+  --text: #F2E6D8; --leise: #B9A58A; --akzent: #D9A528; --akzent2: #D96C06; --auf-akzent: #1E1510;
+  --gut: #8fbf6a; --warn: #D9A528; --schlecht: #C16542; --glow: rgba(217,165,40,0.12);
+  --kopf-bg: #1E1510e6; --tabs-bg: #2E2016f2;
+}
+[data-farben="partner"] h1, [data-farben="partner"] h2 { font-family: "Fraunces", Georgia, serif; }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
   font-size: 16px; line-height: 1.45; min-height: 100vh;

@@ -16,7 +16,22 @@
   <link rel="preconnect" href="https://xgutbeabqmyvmvlgqlwu.supabase.co" crossorigin>
 </head>
 <body>
-  <!-- Gruppe wählen (ohne Konto: Gruppencode genügt) -->
+  <!-- Anmeldung als Person (Konto) -->
+  <section id="konto" class="ansicht" hidden>
+    <div class="login-karte">
+      <div class="ringe" aria-hidden="true"><span></span><span></span><span></span></div>
+      <h1>Cockpit</h1>
+      <p class="leise" id="konto-text"></p>
+      <form id="konto-form" class="block">
+        <label class="leise" for="passwort">Passwort</label>
+        <input id="passwort" type="password" autocomplete="current-password" required>
+        <button type="submit" class="knopf">Anmelden</button>
+      </form>
+      <p class="fehler" id="konto-fehler" role="alert"></p>
+    </div>
+  </section>
+
+  <!-- Gruppe wählen (Gruppencode) -->
   <section id="gruppe" class="ansicht" hidden>
     <div class="login-karte">
       <div class="ringe" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -43,10 +58,12 @@
         <div class="ringe klein" aria-hidden="true"><span></span><span></span><span></span></div>
         <div>
           <div class="titel" id="gruppen-titel">Cockpit</div>
+          <div class="leise" id="person"></div>
           <div class="leise" id="stand">&nbsp;</div>
         </div>
       </div>
       <div class="kopf-knoepfe">
+        <button class="knopf zweit klein" id="abmelden" type="button">Abmelden</button>
         <button class="icon" id="neu-laden" aria-label="Aktualisieren">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
         </button>

@@ -8,6 +8,9 @@
   const C = window.JC_CONFIG;
   const $ = (id) => document.getElementById(id);
   const SCHLUESSEL = 'cockpit.gruppe';
+  const SITZUNG = 'cockpit.sitzung';
+  const DOMAIN = '@haushalt.local';
+  document.body.dataset.farben = C.farben || 'user';
 
   // Alle Apps mit eigener Seite (Dashboard). Jarvis bleibt Julius' eigene Oberfläche.
   const APPS = [
@@ -82,7 +85,7 @@
   function stand(text) { $('stand').textContent = text; }
 
   /* ---------- Ansichten ---------- */
-  function zeige(id) { ['gruppe', 'app'].forEach((x) => { $(x).hidden = x !== id; }); }
+  function zeige(id) { ['konto', 'gruppe', 'app'].forEach((x) => { $(x).hidden = x !== id; }); }
   function reiter(name) {
     ['dashboard', 'heute', 'auswahl'].forEach((n) => { $(n).hidden = n !== name; });
     document.querySelectorAll('.reiter').forEach((b) => b.classList.toggle('aktiv', b.dataset.ansicht === name));
@@ -90,6 +93,31 @@
     if (name === 'auswahl') auswahlZeigen();
   }
   document.querySelectorAll('.reiter').forEach((b) => b.addEventListener('click', () => reiter(b.dataset.ansicht)));
+
+  /* ---------- Konto (Anmeldung als Person) ---------- */
+  // Auf diesem Gerät merkt sich die App nur den Namen. Das Passwort wird bei Supabase geprüft.
+  function sitzungLesen() { try { return JSON.parse(localStorage.getItem(SITZUNG) || 'null'); } catch (e) { return null; } }
+  $('konto-text').textContent = 'Anmelden als ' + C.anzeigename + '.';
+  $('konto-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('konto-fehler').textContent = '';
+    try {
+      const r = await fetch(C.url + '/auth/v1/token?grant_type=password', {
+        method: 'POST', cache: 'no-store',
+        headers: { apikey: C.key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: C.konto + DOMAIN, password: $('passwort').value })
+      });
+      if (!r.ok) throw new Error(r.status === 400 ? 'Passwort stimmt nicht.' : 'Anmeldung fehlgeschlagen (' + r.status + ').');
+      localStorage.setItem(SITZUNG, JSON.stringify({ name: C.anzeigename }));
+      $('passwort').value = '';
+      starten();
+    } catch (err) { $('konto-fehler').textContent = err.message; }
+  });
+  $('abmelden').addEventListener('click', () => {
+    localStorage.removeItem(SITZUNG);
+    gruppe = null; feeds = {}; auswahl = {};
+    zeige('konto');
+  });
 
   /* ---------- Gruppe ---------- */
   function gruppeFehler(t) { $('gruppe-fehler').textContent = t || ''; }
@@ -210,6 +238,15 @@
 
   /* ---------- Start ---------- */
   async function starten() {
+    if (!sitzungLesen()) { zeige('konto'); return; }
+    $('person').textContent = 'Angemeldet als ' + sitzungLesen().name;
+    if (!gruppe && C.farben === 'user') {
+      // Julius' Fassung: eigene Gruppe für sich selbst, beim ersten Start angelegt
+      try {
+        const neu = await rpc('grp_create', { p_name: C.gruppenName });
+        if (neu && neu[0]) { gruppe = { id: neu[0].id, name: neu[0].name, code: neu[0].code }; gruppeSpeichern(gruppe); }
+      } catch (err) { meldung(err.message, 'fehler'); }
+    }
     if (!gruppe) { zeige('gruppe'); return; }
     zeige('app');
     try {
