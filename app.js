@@ -72,7 +72,7 @@
     lager: ['Nachkaufen'],
     lougenuss: ['Lieferungen'],
     bugoutbag: ['Läuft bald ab'],
-    fuerdich: ['Heute für den Schatz'],
+    fuerdich: ['Nächste Tage und Geschenke'],
     bucketshot: ['Offene Shots'],
     finanzrechner: ['Fixkosten', 'Ausgaben im Monat']
   };
