@@ -74,6 +74,8 @@
     bugoutbag: ['Läuft bald ab'],
     fuerdich: ['Nächste Tage und Geschenke'],
     bucketshot: ['Offene Shots'],
+    levelirl: ['Heute gespielt'],
+    meinbaby: ['Foto und Video', 'Erinnerungen'],
     finanzrechner: ['Fixkosten', 'Ausgaben im Monat']
   };
   // Ohne Konto (Gast-Cockpit): nur Apps, die über Gruppen geschützt sind. Konto-Apps bleiben persönlich.
