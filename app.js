@@ -36,7 +36,8 @@
   let gruppe = null;          // { id, name, code }
   let auswahl = {};           // { appKey: [funktion, ...] }
   let feeds = {};             // { appKey: { funktionen, heute, stand } }
-  let layout = { reihe: [], bereiche: [], zu: {}, aus: [] };   // Anordnung wie im Jarvis-Cockpit
+  let layout = { reihe: [], bereiche: [], zu: {}, aus: [] };   // Anordnung dieser Person
+  let alleLayouts = {};       // { Person: layout } in der Gruppe
   let anordnen = false;
 
   /* ---------- Speicher auf dem Gerät ---------- */
@@ -166,7 +167,8 @@
     });
     const ausw = await lesen('cockpit').catch(() => null);
     auswahl = (ausw && ausw.daten && ausw.daten.auswahl) || {};
-    layout = (ausw && ausw.daten && ausw.daten.layout) || { reihe: [], bereiche: [], zu: {}, aus: [] };
+    alleLayouts = (ausw && ausw.daten && ausw.daten.layouts) || {};
+    layout = alleLayouts[C.anzeigename] || (ausw && ausw.daten && ausw.daten.layout) || { reihe: [], bereiche: [], zu: {}, aus: [] };
     stand(fehler ? 'Stand unvollständig (' + fehler + ' Fehler)' : 'Stand: ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }));
   }
 
@@ -183,8 +185,37 @@
     Object.keys(layout.zu).forEach((k) => { if (!layout.bereiche.some((b) => b.id === layout.zu[k])) delete layout.zu[k]; });
   }
   async function layoutSpeichern() {
-    try { await speichern('cockpit', { auswahl, layout }); } catch (err) { meldung(err.message, 'fehler'); }
+    alleLayouts[C.anzeigename] = layout;
+    try { await speichern('cockpit', { auswahl, layouts: alleLayouts }); } catch (err) { meldung(err.message, 'fehler'); }
   }
+  // Mit dem Finger ziehen (Griff „⠿ Ziehen“). Bleibt im eigenen Bereich.
+  function ziehen(e, key) {
+    e.preventDefault();
+    const griff = e.currentTarget, karte = griff.closest('.kachel');
+    griff.setPointerCapture(e.pointerId);
+    karte.classList.add('zieht');
+    const bewegen = (ev) => {
+      const unter = document.elementFromPoint(ev.clientX, ev.clientY);
+      const ziel = unter && unter.closest && unter.closest('.kachel[data-key]');
+      if (!ziel || ziel === karte || bereichVon(ziel.dataset.key) !== bereichVon(key)) return;
+      const r = ziel.getBoundingClientRect();
+      const hinten = ev.clientY > r.top + r.height / 2 || ev.clientX > r.left + r.width / 2;
+      ziel.parentNode.insertBefore(karte, hinten ? ziel.nextSibling : ziel);
+    };
+    const ende = () => {
+      griff.removeEventListener('pointermove', bewegen);
+      griff.removeEventListener('pointerup', ende);
+      griff.removeEventListener('pointercancel', ende);
+      karte.classList.remove('zieht');
+      const ordnung = [...document.querySelectorAll('#kacheln .kachel[data-key]')].map((x) => x.dataset.key);
+      layout.reihe = [...ordnung, ...layout.reihe.filter((k) => !ordnung.includes(k))];
+      layoutSpeichern();
+    };
+    griff.addEventListener('pointermove', bewegen);
+    griff.addEventListener('pointerup', ende);
+    griff.addEventListener('pointercancel', ende);
+  }
+
   function verschieben(key, richtung) {
     // Tauscht innerhalb des eigenen Bereichs mit dem Nachbarn
     const gleich = layout.reihe.filter((k) => bereichVon(k) === bereichVon(key) && !layout.aus.includes(k));
@@ -203,6 +234,7 @@
     const kachel = (a) => {
       const f = feeds[a.key];
       const karte = el(anordnen ? 'div' : 'a', null, 'karte kachel');
+      karte.dataset.key = a.key;
       karte.style.setProperty('--c', a.c || 'var(--akzent)');
       if (!anordnen) { karte.href = a.url; karte.target = '_blank'; karte.rel = 'noopener'; }
       const bild = el('img'); bild.src = ikon(a); bild.alt = ''; bild.width = 52; bild.height = 52; bild.loading = 'lazy';
@@ -215,6 +247,10 @@
 
     const werkzeug = (a) => {
       const w = el('div', null, 'anordnen-werkzeug');
+      const griff = el('button', '⠿ Ziehen'); griff.type = 'button'; griff.className = 'griff';
+      griff.setAttribute('aria-label', 'Ziehen zum Verschieben');
+      griff.addEventListener('pointerdown', (e) => ziehen(e, a.key));
+      w.appendChild(griff);
       const knopf = (text, fn, label) => {
         const b = el('button', text); b.type = 'button'; b.setAttribute('aria-label', label);
         b.addEventListener('click', (e) => { e.preventDefault(); fn(); }); return b;
@@ -336,7 +372,7 @@
   }
   $('auswahl-speichern').addEventListener('click', async () => {
     try {
-      await speichern('cockpit', { auswahl: auswahlNeu, layout });
+      await speichern('cockpit', { auswahl: auswahlNeu, layouts: alleLayouts });
       auswahl = auswahlNeu;
       meldung('Gespeichert.', 'erfolg');
     } catch (err) { meldung(err.message, 'fehler'); }

@@ -44,6 +44,9 @@ html, body { margin: 0; background: var(--bg); color: var(--text); touch-action:
 .kachel { cursor: default; }
 .kachel-name { font-weight: 600; }
 
+.griff { touch-action: none; cursor: grab; }
+.kachel.zieht { opacity: .75; box-shadow: 0 0 0 2px var(--akzent); }
+
 /* Partner-Fassung (Tinkerbell): Boho, Holzoptik-Akzente, Bernstein. Werte wie vorschau-cockpit.html */
 [data-farben="partner"] {
   --bg: #1E1510; --flaeche: #2E2016; --flaeche2: #3D2B1E; --linie: rgba(177,138,86,0.3);
