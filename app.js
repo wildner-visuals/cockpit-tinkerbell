@@ -388,8 +388,23 @@
   $('neu-laden').addEventListener('click', () => starten());
 
   /* ---------- Start ---------- */
+  /* Sichtbarkeit (von Jarvis gesetzt, Tabelle app_sichtbarkeit): welche Apps diese Fassung zeigt.
+     Ohne Eintrag oder ohne Tabelle bleibt es bei allen Apps. Lougenuss-Cockpit heißt in Jarvis „lougenuss“. */
+  const SICHT_FELD = C.farben === 'user' ? 'user_cockpit' : 'lu_cockpit';
+  let ALLE_APPS = null;
+  async function sichtbarkeitAnwenden() {
+    if (!ALLE_APPS) ALLE_APPS = APPS.slice();
+    try {
+      const r = await fetch(C.url + '/rest/v1/app_sichtbarkeit?select=app_id,' + SICHT_FELD, { cache: 'no-store', headers: { apikey: C.key } });
+      if (!r.ok) throw new Error('Sichtbarkeit ' + r.status);
+      const map = Object.fromEntries((await r.json()).map((z) => [z.app_id, z[SICHT_FELD]]));
+      APPS = ALLE_APPS.filter((a) => { const id = a.key === 'lougenusscockpit' ? 'lougenuss' : a.key; return !(id in map) || map[id]; });
+    } catch (e) { APPS = ALLE_APPS.slice(); }
+  }
+
   async function starten() {
     if (!OHNE_KONTO && !sitzungLesen()) { zeige('konto'); return; }
+    await sichtbarkeitAnwenden();
     if (OHNE_KONTO) {
       // Gast-Cockpit: Gruppencode aus dem Link (?code=…), sonst nur der Beitritt-Schirm
       const link = new URLSearchParams(location.search).get('code');
