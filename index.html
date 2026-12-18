@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <!-- Nur eigene Skripte; Verbindungen nur zur Datenbank -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060b16">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Cockpit">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Cockpit</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preconnect" href="https://xgutbeabqmyvmvlgqlwu.supabase.co" crossorigin>
+</head>
+<body>
+  <!-- Gruppe wählen (ohne Konto: Gruppencode genügt) -->
+  <section id="gruppe" class="ansicht" hidden>
+    <div class="login-karte">
+      <div class="ringe" aria-hidden="true"><span></span><span></span><span></span></div>
+      <h1>Cockpit</h1>
+      <p class="leise">Trete einer Gruppe mit Code bei oder lege eine eigene an.</p>
+      <form id="beitritt-form" class="block">
+        <label class="leise" for="code">Gruppencode</label>
+        <input id="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC-DEF-GHJ" required>
+        <button type="submit" class="knopf">Beitreten</button>
+      </form>
+      <form id="anlage-form" class="block">
+        <label class="leise" for="gruppen-name">Oder eigene Gruppe anlegen</label>
+        <input id="gruppen-name" type="text" maxlength="40" placeholder="z. B. Unsere Familie" required>
+        <button type="submit" class="knopf zweit">Gruppe anlegen</button>
+      </form>
+      <p class="fehler" id="gruppe-fehler" role="alert"></p>
+    </div>
+  </section>
+
+  <!-- Hauptbereich -->
+  <main id="app" hidden>
+    <header class="kopf">
+      <div class="marke">
+        <div class="ringe klein" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div>
+          <div class="titel" id="gruppen-titel">Cockpit</div>
+          <div class="leise" id="stand">&nbsp;</div>
+        </div>
+      </div>
+      <div class="kopf-knoepfe">
+        <button class="icon" id="neu-laden" aria-label="Aktualisieren">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
+        </button>
+        <button class="icon" id="gruppe-wechseln" aria-label="Gruppe wechseln">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11a3 3 0 1 0 0-6"/><path d="M18 20c0-2.2-1.2-4-3-5"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div id="meldung" class="meldung" role="status" hidden></div>
+
+    <nav class="reiter-leiste" aria-label="Bereiche">
+      <button class="reiter aktiv" data-ansicht="dashboard">Dashboard</button>
+      <button class="reiter" data-ansicht="heute">Heute</button>
+      <button class="reiter" data-ansicht="auswahl">Funktionen</button>
+    </nav>
+
+    <!-- Dashboard: alle Apps zum Öffnen -->
+    <section id="dashboard" class="seite">
+      <p class="leise">Alle Apps. Ein Tipp öffnet die App mit allen Details.</p>
+      <div id="kacheln" class="kacheln"></div>
+    </section>
+
+    <!-- Heute: nur die ausgewählten Funktionen -->
+    <section id="heute" class="seite" hidden>
+      <p class="leise">Nur was du unter „Funktionen“ gewählt hast.</p>
+      <div id="heute-liste"></div>
+    </section>
+
+    <!-- Funktionen wählen -->
+    <section id="auswahl" class="seite" hidden>
+      <p class="leise">Wähle, was auf „Heute“ erscheinen soll.</p>
+      <div id="auswahl-liste"></div>
+      <button type="button" class="knopf" id="auswahl-speichern">Speichern</button>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
