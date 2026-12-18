@@ -11,7 +11,7 @@
   const SITZUNG = 'cockpit.sitzung';
   const DOMAIN = '@haushalt.local';
   document.body.dataset.farben = C.farben || 'user';
-  // Wörter je Fassung: Julius sagt „Account“ (persönlich), Gruppen bleiben für Apps mit mehreren Personen.
+  // Wörter je Fassung: Im User-Cockpit heißt der persönliche Bereich „Account“, Gruppen bleiben für Apps mit mehreren Personen.
   const WORTE = C.farben === 'user'
     ? { wort: 'Account', text: 'Mit Code auf einen Account zugreifen oder einen neuen Account anlegen.', neu: 'Oder neuen Account anlegen', knopf: 'Account anlegen', code: 'Account-Code' }
     : { wort: 'Gruppe', text: 'Trete einer Gruppe mit Code bei oder lege eine eigene an.', neu: 'Oder eigene Gruppe anlegen', knopf: 'Gruppe anlegen', code: 'Gruppencode' };
@@ -447,7 +447,7 @@
       const tok = await kontoToken();
       if (!tok) { zeige('konto'); return; }
       $('person').textContent = 'Angemeldet als ' + sitzungLesen().name;
-      // Tinkerbell (Partner-Fassung): immer ihr Account, ohne Code. Julius' Fassung nimmt den Account auf diesem Gerät.
+      // Tinkerbell (Partner-Fassung): immer ihr Account, ohne Code. Das User-Cockpit nimmt den Account auf diesem Gerät.
       if (C.farben !== 'user') gruppe = null;
       if (!gruppe) {
         try {
