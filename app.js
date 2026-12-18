@@ -43,9 +43,10 @@
   // Alle Apps mit eigener Seite (Dashboard). Jarvis bleibt Julius' eigene Oberfläche.
   let APPS = [
     { key: 'anouk', name: 'Anouk-App', url: 'https://wildner-visuals.github.io/anouk-app/', c: '#ffc857', konto: true },
+    { key: 'meinbaby', name: 'Mein Baby', url: 'https://wildner-visuals.github.io/mein-baby/', c: '#ffd9a0' },
     { key: 'bucketshot', name: 'Bucket-Shot', url: 'https://wildner-visuals.github.io/bucket-shot/', c: '#ffb454' },
     { key: 'bugoutbag', name: 'Bug-Out-Bag', url: 'https://wildner-visuals.github.io/bug-out-bag/', c: '#8fa6c4' },
-    { key: 'finanzrechner', name: 'Finanzrechner', url: 'https://wildner-visuals.github.io/finanzrechner/', c: '#4fd1b8', konto: true },
+    { key: 'finanzrechner', name: 'Finanzrechner', url: 'https://wildner-visuals.github.io/finanzrechner/', c: '#4fd1b8' },
     { key: 'fuerdich', name: 'Für dich', url: 'https://wildner-visuals.github.io/fuer-dich/', c: '#ff8fb1' },
     { key: 'habit', name: 'Habit-Tracker', url: 'https://wildner-visuals.github.io/habit-tracker/', c: '#6ee7a8' },
     { key: 'haus', name: 'Haus-Cockpit', url: 'https://wildner-visuals.github.io/haus-cockpit/', c: '#ff7a7a' },
