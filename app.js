@@ -70,7 +70,6 @@
     vergissmeinnicht: ['Reisen: noch nicht gepackt', 'Listen: noch offen'],
     rauchfrei: ['Heute geraucht'],
     lager: ['Nachkaufen'],
-    lougenusscockpit: ['Lieferungen', 'Neue Anfragen'],
     bugoutbag: ['Läuft bald ab'],
     fuerdich: ['Nächste Tage und Geschenke'],
     bucketshot: ['Offene Shots'],
