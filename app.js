@@ -61,6 +61,20 @@
     { key: 'vergissmeinnicht', name: 'Vergissmeinnicht', url: 'https://wildner-visuals.github.io/vergissmeinnicht/', c: '#c792ea' },
     { key: 'wochenbild', name: 'Wochenbild', url: 'https://wildner-visuals.github.io/wochenbild/', c: '#9db4ff' }
   ];
+  // Was jede App auf „Heute“ anbieten kann. Die Liste steht schon, bevor eine App Einträge liefert.
+  const KATALOG = {
+    todo: ['Ziele für heute', 'Ziele für die Woche', 'Ziele für den Monat'],
+    habit: ['Gewohnheiten heute'],
+    kochbuch: ['Wochenplan heute'],
+    haus: ['Aufgaben fällig'],
+    vergissmeinnicht: ['Offene Einkäufe'],
+    rauchfrei: ['Heute geraucht'],
+    lager: ['Nachkaufen'],
+    lougenuss: ['Lieferungen'],
+    bugoutbag: ['Läuft bald ab'],
+    fuerdich: ['Heute für den Schatz'],
+    bucketshot: ['Offene Shots']
+  };
   // Ohne Konto (Gast-Cockpit): nur Apps, die über Gruppen geschützt sind. Konto-Apps bleiben persönlich.
   const OHNE_KONTO = !C.konto && !REG;
   if (OHNE_KONTO) APPS = APPS.filter((a) => !a.konto);
@@ -453,7 +467,7 @@
     const liste = $('auswahl-liste'); liste.replaceChildren();
     let gezeigt = 0;
     APPS.forEach((a) => {
-      const funktionen = (feeds[a.key] && feeds[a.key].daten && feeds[a.key].daten.funktionen) || [];
+      const funktionen = (feeds[a.key] && feeds[a.key].daten && feeds[a.key].daten.funktionen) || KATALOG[a.key] || [];
       if (!funktionen.length) return;
       gezeigt++;
       liste.appendChild(el('h3', a.name));
