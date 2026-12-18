@@ -782,3 +782,8 @@ main#app[hidden], #gruppe[hidden] { display: none; }
 .auswahl-zeile { justify-content: flex-start; display: flex; width: 100%; }
 .auswahl-zeile span { text-align: left; flex: 1; }
 .auswahl-zeile input { width: auto; margin: 0; }
+
+/* Hinweise (User-Cockpit): neue Freischaltung, Benachrichtigung erlauben */
+.hinweise { margin: 6px 16px; display: flex; flex-direction: column; gap: 8px; }
+.hinweis { padding: 10px 12px; border-radius: 12px; background: var(--flaeche); border: 1px solid var(--akzent); color: var(--text); font-size: 14px; }
+.hinweis .knopf { margin-top: 8px; }

@@ -23,9 +23,23 @@
       <h1>Cockpit</h1>
       <p class="leise" id="konto-text"></p>
       <form id="konto-form" class="block">
+        <label class="leise" for="email" id="email-label" hidden>E-Mail</label>
+        <input id="email" type="email" autocomplete="email" hidden>
         <label class="leise" for="passwort">Passwort</label>
         <input id="passwort" type="password" autocomplete="current-password" required>
         <button type="submit" class="knopf">Anmelden</button>
+        <button type="button" class="knopf zweit" id="zu-reg" hidden>Neues Konto erstellen</button>
+      </form>
+      <!-- Nur User-Cockpit: jeder kann sich selbst ein Konto erstellen. Apps gibt es erst nach Freischaltung durch Julius. -->
+      <form id="reg-form" class="block" hidden>
+        <label class="leise" for="reg-name">Benutzername (3 bis 20 Zeichen)</label>
+        <input id="reg-name" type="text" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <label class="leise" for="reg-email">E-Mail</label>
+        <input id="reg-email" type="email" autocomplete="email" required>
+        <label class="leise" for="reg-pass">Passwort (mindestens 8 Zeichen)</label>
+        <input id="reg-pass" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+        <button type="submit" class="knopf">Konto erstellen</button>
+        <button type="button" class="knopf zweit" id="zu-login">Ich habe schon ein Konto</button>
       </form>
       <p class="fehler" id="konto-fehler" role="alert"></p>
     </div>
@@ -74,6 +88,8 @@
     </header>
 
     <div id="meldung" class="meldung" role="status" hidden></div>
+    <!-- Hinweise von Julius (z. B. neue App freigeschaltet), nur User-Cockpit -->
+    <div id="hinweise" class="hinweise" hidden></div>
 
     <nav class="reiter-leiste" aria-label="Bereiche">
       <button class="reiter aktiv" data-ansicht="dashboard">Dashboard</button>

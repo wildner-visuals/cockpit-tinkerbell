@@ -5,6 +5,7 @@ window.JC_CONFIG = {
      partner = Lou's Cockpit, Tinkerbell (Boho, Holzoptik, Bernstein), user = User-Cockpit (dunkles Blau). */
   farben: 'partner',
   konto: 'tinkerbell',                // Anmeldename (Supabase-Konto, E-Mail = name@haushalt.local). Leer (null) = Gast-Cockpit ohne Konto.
+  registrierung: false,                // true = User-Cockpit: jeder erstellt ein eigenes Konto (E-Mail, Benutzername, Passwort), Apps nur nach Freischaltung in Jarvis
   anzeigename: 'Tinkerbell',
   gruppenName: 'Tinkerbell',                 // Eigene Gruppe, die bei der ersten Anmeldung angelegt wird (nur user)
   url: 'https://xgutbeabqmyvmvlgqlwu.supabase.co',
