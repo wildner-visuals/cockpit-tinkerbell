@@ -5,6 +5,27 @@
    Die Auswahl liegt unter dem Namen „cockpit“ in derselben Gruppe. */
 (function () {
   'use strict';
+  // Für ältere Safari-Versionen (iPad): fehlende Funktionen ergänzen, sonst bleibt das Dashboard leer
+  if (!Element.prototype.replaceChildren) {
+    Element.prototype.replaceChildren = function () {
+      while (this.firstChild) this.removeChild(this.firstChild);
+      for (let i = 0; i < arguments.length; i++) this.appendChild(typeof arguments[i] === 'string' ? document.createTextNode(arguments[i]) : arguments[i]);
+    };
+  }
+  if (!Promise.allSettled) {
+    Promise.allSettled = (ps) => Promise.all(Array.from(ps).map((p) => Promise.resolve(p).then((value) => ({ status: 'fulfilled', value }), (reason) => ({ status: 'rejected', reason }))));
+  }
+  if (!Object.fromEntries) {
+    Object.fromEntries = (paare) => { const o = {}; Array.from(paare).forEach((p) => { o[p[0]] = p[1]; }); return o; };
+  }
+  // Unerwartete Fehler sichtbar machen, damit man auf einem Gerät sieht, woran es liegt
+  const fehlerAnzeigen = (text) => {
+    const m = document.getElementById('meldung');
+    if (!m || !text) return;
+    m.textContent = 'Fehler in der App: ' + text + ' (bitte Julius zeigen)'; m.className = 'meldung fehler'; m.hidden = false;
+  };
+  window.addEventListener('error', (e) => fehlerAnzeigen(e.message));
+  window.addEventListener('unhandledrejection', (e) => fehlerAnzeigen(e.reason && e.reason.message));
   const C = window.JC_CONFIG;
   const $ = (id) => document.getElementById(id);
   const SCHLUESSEL = 'cockpit.gruppe';
@@ -193,7 +214,7 @@
     localStorage.removeItem(SITZUNG);
     localStorage.removeItem(FREI_K);
     gruppeSpeichern(null);
-    gruppe = null; feeds = {}; auswahl = {}; FREI = null;
+    gruppe = null; feeds = {}; auswahl = {}; FREI = null; VOLL = false;
     $('hinweise').hidden = true; $('hinweise').replaceChildren();
     zeige('konto');
   });
@@ -467,7 +488,9 @@
   let ALLE_APPS = null;
   const appId = (a) => (a.key === 'lougenusscockpit' ? 'lougenuss' : a.key);
   // Mit Registrierung zählt zusätzlich die Freischaltung des Kontos: ohne Freischaltung keine App.
-  const freigegeben = (a) => !REG || !!(FREI && FREI.has(appId(a)));
+  // Feste Konten (Pan, Tinkerbell, Altkonto) haben volle Freigabe, nur neue User-Konten brauchen die Freischaltung
+  let VOLL = false;
+  const freigegeben = (a) => !REG || VOLL || !!(FREI && FREI.has(appId(a)));
   async function sichtbarkeitAnwenden() {
     if (!ALLE_APPS) ALLE_APPS = APPS.slice();
     try {
@@ -498,17 +521,23 @@
   async function freigabenLaden(tok) {
     const kopf = { apikey: C.key, Authorization: 'Bearer ' + tok };
     try {
-      const [a, h] = await Promise.all([
+      const [a, h, p] = await Promise.all([
         fetch(C.url + '/rest/v1/konto_apps?select=app_id', { cache: 'no-store', headers: kopf }),
-        fetch(C.url + '/rest/v1/konto_hinweise?select=id,text&gelesen=eq.false&order=erstellt', { cache: 'no-store', headers: kopf })
+        fetch(C.url + '/rest/v1/konto_hinweise?select=id,text&gelesen=eq.false&order=erstellt', { cache: 'no-store', headers: kopf }),
+        fetch(C.url + '/rest/v1/profile?select=rolle', { cache: 'no-store', headers: kopf })
       ]);
-      if (!a.ok) throw new Error('Freigaben ' + a.status);
+      if (!a.ok || !p.ok) throw new Error('Freigaben ' + a.status + '/' + p.status);
       const ids = (await a.json()).map((z) => z.app_id);
-      localStorage.setItem(FREI_K, JSON.stringify(ids));
+      const rolle = ((await p.json())[0] || {}).rolle;
+      VOLL = !!rolle && rolle !== 'user';
+      localStorage.setItem(FREI_K, JSON.stringify({ ids, voll: VOLL }));
       FREI = new Set(ids);
       hinweiseZeigen(h.ok ? await h.json() : [], tok);
     } catch (e) {
-      try { FREI = new Set(JSON.parse(localStorage.getItem(FREI_K) || '[]')); } catch (e2) { FREI = new Set(); }
+      try {
+        const z = JSON.parse(localStorage.getItem(FREI_K) || '{}');
+        FREI = new Set(z.ids || []); VOLL = !!z.voll;
+      } catch (e2) { FREI = new Set(); }
     }
   }
 
