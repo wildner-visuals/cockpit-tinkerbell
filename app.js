@@ -14,28 +14,30 @@
 
   // Alle Apps mit eigener Seite (Dashboard). Jarvis bleibt Julius' eigene Oberfläche.
   const APPS = [
-    { key: 'anouk', name: 'Anouk-App', url: 'https://wildner-visuals.github.io/anouk-app/' },
-    { key: 'bucketshot', name: 'Bucket-Shot', url: 'https://wildner-visuals.github.io/bucket-shot/' },
-    { key: 'bugoutbag', name: 'Bug-Out-Bag', url: 'https://wildner-visuals.github.io/bug-out-bag/' },
-    { key: 'finanzrechner', name: 'Finanzrechner', url: 'https://wildner-visuals.github.io/finanzrechner/' },
-    { key: 'fuerdich', name: 'Für dich', url: 'https://wildner-visuals.github.io/fuer-dich/' },
-    { key: 'habit', name: 'Habit-Tracker', url: 'https://wildner-visuals.github.io/habit-tracker/' },
-    { key: 'haus', name: 'Haus-Cockpit', url: 'https://wildner-visuals.github.io/haus-cockpit/' },
-    { key: 'kochbuch', name: 'Kochbuch', url: 'https://wildner-visuals.github.io/kochbuch-app/' },
-    { key: 'lager', name: 'Lager', url: 'https://wildner-visuals.github.io/lager/' },
-    { key: 'levelirl', name: 'Level IRL', url: 'https://wildner-visuals.github.io/level-irl/' },
-    { key: 'lougenuss', name: 'Lougenuss', url: 'https://wildner-visuals.github.io/lougenuss/' },
-    { key: 'lougenusscockpit', name: 'Lougenuss-Cockpit', url: 'https://wildner-visuals.github.io/lougenuss-cockpit/' },
-    { key: 'rauchfrei', name: 'Rauchfrei', url: 'https://wildner-visuals.github.io/rauchfrei/' },
-    { key: 'todo', name: 'To-Do', url: 'https://wildner-visuals.github.io/to-do-app/' },
-    { key: 'unterstuetzung', name: 'Unterstützung', url: 'https://wildner-visuals.github.io/unterstuetzung/' },
-    { key: 'vergissmeinnicht', name: 'Vergissmeinnicht', url: 'https://wildner-visuals.github.io/vergissmeinnicht/' },
-    { key: 'wochenbild', name: 'Wochenbild', url: 'https://wildner-visuals.github.io/wochenbild/' }
+    { key: 'anouk', name: 'Anouk-App', url: 'https://wildner-visuals.github.io/anouk-app/', c: '#ffc857' },
+    { key: 'bucketshot', name: 'Bucket-Shot', url: 'https://wildner-visuals.github.io/bucket-shot/', c: '#ffb454' },
+    { key: 'bugoutbag', name: 'Bug-Out-Bag', url: 'https://wildner-visuals.github.io/bug-out-bag/', c: '#8fa6c4' },
+    { key: 'finanzrechner', name: 'Finanzrechner', url: 'https://wildner-visuals.github.io/finanzrechner/', c: '#4fd1b8' },
+    { key: 'fuerdich', name: 'Für dich', url: 'https://wildner-visuals.github.io/fuer-dich/', c: '#ff8fb1' },
+    { key: 'habit', name: 'Habit-Tracker', url: 'https://wildner-visuals.github.io/habit-tracker/', c: '#6ee7a8' },
+    { key: 'haus', name: 'Haus-Cockpit', url: 'https://wildner-visuals.github.io/haus-cockpit/', c: '#ff7a7a' },
+    { key: 'kochbuch', name: 'Kochbuch', url: 'https://wildner-visuals.github.io/kochbuch-app/', c: '#ff9f6e' },
+    { key: 'lager', name: 'Lager', url: 'https://wildner-visuals.github.io/lager/', c: '#d9b98a' },
+    { key: 'levelirl', name: 'Level IRL', url: 'https://wildner-visuals.github.io/level-irl/', c: '#b4f06a' },
+    { key: 'lougenuss', name: 'Lougenuss', url: 'https://wildner-visuals.github.io/lougenuss/', c: '#e98a9c' },
+    { key: 'lougenusscockpit', name: 'Lougenuss-Cockpit', url: 'https://wildner-visuals.github.io/lougenuss-cockpit/', c: '#f2a65a' },
+    { key: 'rauchfrei', name: 'Rauchfrei', url: 'https://wildner-visuals.github.io/rauchfrei/', c: '#6fd0ff' },
+    { key: 'todo', name: 'To-Do', url: 'https://wildner-visuals.github.io/to-do-app/', c: '#5fd4ff' },
+    { key: 'unterstuetzung', name: 'Unterstützung', url: 'https://wildner-visuals.github.io/unterstuetzung/', c: '#7fd8c8' },
+    { key: 'vergissmeinnicht', name: 'Vergissmeinnicht', url: 'https://wildner-visuals.github.io/vergissmeinnicht/', c: '#c792ea' },
+    { key: 'wochenbild', name: 'Wochenbild', url: 'https://wildner-visuals.github.io/wochenbild/', c: '#9db4ff' }
   ];
 
   let gruppe = null;          // { id, name, code }
   let auswahl = {};           // { appKey: [funktion, ...] }
   let feeds = {};             // { appKey: { funktionen, heute, stand } }
+  let layout = { reihe: [], bereiche: [], zu: {}, aus: [] };   // Anordnung wie im Jarvis-Cockpit
+  let anordnen = false;
 
   /* ---------- Speicher auf dem Gerät ---------- */
   function gruppeLesen() { try { return JSON.parse(localStorage.getItem(SCHLUESSEL) || 'null'); } catch (e) { return null; } }
@@ -164,21 +166,127 @@
     });
     const ausw = await lesen('cockpit').catch(() => null);
     auswahl = (ausw && ausw.daten && ausw.daten.auswahl) || {};
+    layout = (ausw && ausw.daten && ausw.daten.layout) || { reihe: [], bereiche: [], zu: {}, aus: [] };
     stand(fehler ? 'Stand unvollständig (' + fehler + ' Fehler)' : 'Stand: ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }));
   }
 
+  /* ---------- Dashboard: Reihenfolge, Bereiche, Ausblenden (wie im Jarvis-Cockpit) ---------- */
+  const ikon = (a) => a.url + 'icons/icon-192.png';
+  const appVon = (key) => APPS.find((a) => a.key === key);
+  const bereichVon = (key) => layout.zu[key] || '';
+
+  function layoutAufraeumen() {
+    const keys = APPS.map((a) => a.key);
+    layout.reihe = layout.reihe.filter((k) => keys.includes(k));
+    keys.forEach((k) => { if (!layout.reihe.includes(k)) layout.reihe.push(k); });
+    layout.aus = layout.aus.filter((k) => keys.includes(k));
+    Object.keys(layout.zu).forEach((k) => { if (!layout.bereiche.some((b) => b.id === layout.zu[k])) delete layout.zu[k]; });
+  }
+  async function layoutSpeichern() {
+    try { await speichern('cockpit', { auswahl, layout }); } catch (err) { meldung(err.message, 'fehler'); }
+  }
+  function verschieben(key, richtung) {
+    // Tauscht innerhalb des eigenen Bereichs mit dem Nachbarn
+    const gleich = layout.reihe.filter((k) => bereichVon(k) === bereichVon(key) && !layout.aus.includes(k));
+    const i = gleich.indexOf(key), j = gleich[i + richtung];
+    if (j === undefined) return;
+    const a = layout.reihe.indexOf(key), b = layout.reihe.indexOf(j);
+    [layout.reihe[a], layout.reihe[b]] = [layout.reihe[b], layout.reihe[a]];
+    layoutSpeichern(); kachelnZeigen();
+  }
+
   function kachelnZeigen() {
+    layoutAufraeumen();
+    $('gruppen-titel').textContent = gruppe ? gruppe.name : 'Cockpit';
     const k = $('kacheln'); k.replaceChildren();
-    APPS.forEach((a) => {
+
+    const kachel = (a) => {
       const f = feeds[a.key];
-      const karte = el('a', null, 'karte kachel');
-      karte.href = a.url; karte.target = '_blank'; karte.rel = 'noopener';
+      const karte = el(anordnen ? 'div' : 'a', null, 'karte kachel');
+      karte.style.setProperty('--c', a.c || 'var(--akzent)');
+      if (!anordnen) { karte.href = a.url; karte.target = '_blank'; karte.rel = 'noopener'; }
+      const bild = el('img'); bild.src = ikon(a); bild.alt = ''; bild.width = 52; bild.height = 52; bild.loading = 'lazy';
+      karte.appendChild(bild);
       karte.appendChild(el('div', a.name, 'kachel-name'));
       karte.appendChild(el('div', f ? 'Daten vorhanden' : 'Noch keine Daten', 'leise'));
-      k.appendChild(karte);
-    });
-    $('gruppen-titel').textContent = gruppe ? gruppe.name : 'Cockpit';
+      if (anordnen) karte.appendChild(werkzeug(a));
+      return karte;
+    };
+
+    const werkzeug = (a) => {
+      const w = el('div', null, 'anordnen-werkzeug');
+      const knopf = (text, fn, label) => {
+        const b = el('button', text); b.type = 'button'; b.setAttribute('aria-label', label);
+        b.addEventListener('click', (e) => { e.preventDefault(); fn(); }); return b;
+      };
+      w.appendChild(knopf('↑', () => verschieben(a.key, -1), 'nach oben'));
+      w.appendChild(knopf('↓', () => verschieben(a.key, 1), 'nach unten'));
+      const wahl = el('select'); wahl.setAttribute('aria-label', 'Bereich');
+      wahl.appendChild(new Option('Ohne Bereich', ''));
+      layout.bereiche.forEach((b) => wahl.appendChild(new Option(b.name, b.id)));
+      wahl.value = bereichVon(a.key);
+      wahl.addEventListener('change', () => {
+        if (wahl.value) layout.zu[a.key] = wahl.value; else delete layout.zu[a.key];
+        layoutSpeichern(); kachelnZeigen();
+      });
+      w.appendChild(wahl);
+      w.appendChild(knopf('Ausblenden', () => { layout.aus.push(a.key); layoutSpeichern(); kachelnZeigen(); }, 'ausblenden'));
+      return w;
+    };
+
+    const abschnitt = (titel, keys, id) => {
+      if (!keys.length && !anordnen) return;
+      const box = el('section', null, 'bereich');
+      const kopf = el('div', null, 'bereich-kopf');
+      kopf.appendChild(el('h2', titel));
+      if (id && anordnen) {
+        const weg = el('button', 'Bereich löschen'); weg.type = 'button';
+        weg.addEventListener('click', () => {
+          if (!confirm('Bereich „' + titel + '“ löschen? Die Apps bleiben erhalten.')) return;
+          layout.bereiche = layout.bereiche.filter((b) => b.id !== id); layoutSpeichern(); kachelnZeigen();
+        });
+        kopf.appendChild(weg);
+      }
+      box.appendChild(kopf);
+      const raster = el('div', null, 'kacheln');
+      keys.forEach((key) => { const a = appVon(key); if (a) raster.appendChild(kachel(a)); });
+      if (!keys.length) raster.appendChild(el('p', 'Leer. Apps dem Bereich zuordnen.', 'leise'));
+      box.appendChild(raster);
+      k.appendChild(box);
+    };
+
+    const sichtbar = layout.reihe.filter((key) => !layout.aus.includes(key));
+    layout.bereiche.forEach((b) => abschnitt(b.name, sichtbar.filter((key) => bereichVon(key) === b.id), b.id));
+    abschnitt(layout.bereiche.length ? 'Ohne Bereich' : 'Alle Apps', sichtbar.filter((key) => !bereichVon(key)), null);
+
+    if (anordnen && layout.aus.length) {
+      const box = el('section', null, 'bereich');
+      box.appendChild(el('h2', 'Ausgeblendet'));
+      layout.aus.forEach((key) => {
+        const a = appVon(key); if (!a) return;
+        const zeile = el('div', null, 'ausgeblendet-zeile');
+        zeile.appendChild(el('span', a.name));
+        const ein = el('button', 'Einblenden'); ein.type = 'button';
+        ein.addEventListener('click', () => { layout.aus = layout.aus.filter((x) => x !== key); layoutSpeichern(); kachelnZeigen(); });
+        zeile.appendChild(ein); box.appendChild(zeile);
+      });
+      k.appendChild(box);
+    }
   }
+
+  $('anordnen').addEventListener('click', () => {
+    anordnen = !anordnen;
+    $('anordnen').textContent = anordnen ? 'Fertig' : 'Anordnen';
+    $('anordnen-leiste').hidden = !anordnen;
+    kachelnZeigen();
+  });
+  $('bereich-dazu').addEventListener('click', () => {
+    const name = $('bereich-name').value.trim().slice(0, 30);
+    if (!name) return;
+    layout.bereiche.push({ id: 'b' + Date.now().toString(36), name });
+    $('bereich-name').value = '';
+    layoutSpeichern(); kachelnZeigen();
+  });
 
   function heuteZeigen() {
     const liste = $('heute-liste'); liste.replaceChildren();
@@ -228,7 +336,7 @@
   }
   $('auswahl-speichern').addEventListener('click', async () => {
     try {
-      await speichern('cockpit', { auswahl: auswahlNeu });
+      await speichern('cockpit', { auswahl: auswahlNeu, layout });
       auswahl = auswahlNeu;
       meldung('Gespeichert.', 'erfolg');
     } catch (err) { meldung(err.message, 'fehler'); }

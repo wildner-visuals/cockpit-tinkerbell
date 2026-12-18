@@ -27,6 +27,23 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); touch-action: pan-x pan-y; }
 
+/* Dashboard: Anordnen, Bereiche, Ausblenden (wie im Jarvis-Cockpit) */
+.anordnen-kopf { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.anordnen-kopf p { margin: 0; }
+.anordnen-leiste { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+.anordnen-leiste input { flex: 1; min-width: 160px; font: inherit; padding: 10px 12px; border-radius: 12px; background: var(--flaeche); border: 1px solid var(--linie); color: var(--text); }
+.bereich { margin: 16px 0 6px; }
+.bereich-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bereich-kopf h2 { margin: 0; }
+.bereich-kopf button, .anordnen-werkzeug button, .anordnen-werkzeug select, .ausgeblendet-zeile button {
+  font: inherit; font-size: 13px; padding: 6px 9px; border-radius: 10px; background: var(--flaeche2); color: var(--text); border: 1px solid var(--linie);
+}
+.anordnen-werkzeug { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; margin-top: 8px; }
+.anordnen-werkzeug select { max-width: 100%; }
+.ausgeblendet-zeile { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--linie); }
+.kachel { cursor: default; }
+.kachel-name { font-weight: 600; }
+
 /* Partner-Fassung (Tinkerbell): Boho, Holzoptik-Akzente, Bernstein. Werte wie vorschau-cockpit.html */
 [data-farben="partner"] {
   --bg: #1E1510; --flaeche: #2E2016; --flaeche2: #3D2B1E; --linie: rgba(177,138,86,0.3);
