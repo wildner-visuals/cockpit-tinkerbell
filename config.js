@@ -4,7 +4,7 @@ window.JC_CONFIG = {
   /* Person und Farbfassung. Zwei Fassungen, gleicher Code:
      partner = Tinkerbell (Boho, Holzoptik, Bernstein), user = Julius (dunkles Blau). */
   farben: 'partner',
-  konto: 'tinkerbell',                // Anmeldename (Supabase-Konto, E-Mail = name@haushalt.local)
+  konto: 'tinkerbell',                // Anmeldename (Supabase-Konto, E-Mail = name@haushalt.local). Leer (null) = Gast-Cockpit ohne Konto.
   anzeigename: 'Tinkerbell',
   gruppenName: 'Tinkerbell',                 // Eigene Gruppe, die bei der ersten Anmeldung angelegt wird (nur user)
   url: 'https://xgutbeabqmyvmvlgqlwu.supabase.co',

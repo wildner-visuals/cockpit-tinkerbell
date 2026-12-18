@@ -13,11 +13,11 @@
   document.body.dataset.farben = C.farben || 'user';
 
   // Alle Apps mit eigener Seite (Dashboard). Jarvis bleibt Julius' eigene Oberfläche.
-  const APPS = [
-    { key: 'anouk', name: 'Anouk-App', url: 'https://wildner-visuals.github.io/anouk-app/', c: '#ffc857' },
+  let APPS = [
+    { key: 'anouk', name: 'Anouk-App', url: 'https://wildner-visuals.github.io/anouk-app/', c: '#ffc857', konto: true },
     { key: 'bucketshot', name: 'Bucket-Shot', url: 'https://wildner-visuals.github.io/bucket-shot/', c: '#ffb454' },
     { key: 'bugoutbag', name: 'Bug-Out-Bag', url: 'https://wildner-visuals.github.io/bug-out-bag/', c: '#8fa6c4' },
-    { key: 'finanzrechner', name: 'Finanzrechner', url: 'https://wildner-visuals.github.io/finanzrechner/', c: '#4fd1b8' },
+    { key: 'finanzrechner', name: 'Finanzrechner', url: 'https://wildner-visuals.github.io/finanzrechner/', c: '#4fd1b8', konto: true },
     { key: 'fuerdich', name: 'Für dich', url: 'https://wildner-visuals.github.io/fuer-dich/', c: '#ff8fb1' },
     { key: 'habit', name: 'Habit-Tracker', url: 'https://wildner-visuals.github.io/habit-tracker/', c: '#6ee7a8' },
     { key: 'haus', name: 'Haus-Cockpit', url: 'https://wildner-visuals.github.io/haus-cockpit/', c: '#ff7a7a' },
@@ -32,6 +32,9 @@
     { key: 'vergissmeinnicht', name: 'Vergissmeinnicht', url: 'https://wildner-visuals.github.io/vergissmeinnicht/', c: '#c792ea' },
     { key: 'wochenbild', name: 'Wochenbild', url: 'https://wildner-visuals.github.io/wochenbild/', c: '#9db4ff' }
   ];
+  // Ohne Konto (Gast-Cockpit): nur Apps, die über Gruppen geschützt sind. Konto-Apps bleiben persönlich.
+  const OHNE_KONTO = !C.konto;
+  if (OHNE_KONTO) APPS = APPS.filter((a) => !a.konto);
 
   let gruppe = null;          // { id, name, code }
   let auswahl = {};           // { appKey: [funktion, ...] }
@@ -116,6 +119,8 @@
       starten();
     } catch (err) { $('konto-fehler').textContent = err.message; }
   });
+  $('abmelden').hidden = OHNE_KONTO;
+  $('anlage-form').hidden = OHNE_KONTO;
   $('abmelden').addEventListener('click', () => {
     localStorage.removeItem(SITZUNG);
     gruppe = null; feeds = {}; auswahl = {};
@@ -124,9 +129,7 @@
 
   /* ---------- Gruppe ---------- */
   function gruppeFehler(t) { $('gruppe-fehler').textContent = t || ''; }
-  $('beitritt-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const code = $('code').value.trim().toUpperCase();
+  async function beitreten(code) {
     gruppeFehler('');
     try {
       const treffer = await rpc('grp_beitreten', { p_code: code });
@@ -135,6 +138,10 @@
       gruppeSpeichern(gruppe);
       starten();
     } catch (err) { gruppeFehler(err.message); }
+  }
+  $('beitritt-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    beitreten($('code').value.trim().toUpperCase());
   });
   $('anlage-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -382,9 +389,16 @@
 
   /* ---------- Start ---------- */
   async function starten() {
-    if (!sitzungLesen()) { zeige('konto'); return; }
-    $('person').textContent = 'Angemeldet als ' + sitzungLesen().name;
-    if (!gruppe && C.farben === 'user') {
+    if (!OHNE_KONTO && !sitzungLesen()) { zeige('konto'); return; }
+    if (OHNE_KONTO) {
+      // Gast-Cockpit: Gruppencode aus dem Link (?code=…), sonst nur der Beitritt-Schirm
+      const link = new URLSearchParams(location.search).get('code');
+      if (!gruppe && link) { const c = link.trim().toUpperCase(); history.replaceState(null, '', location.pathname); await beitreten(c); return; }
+      $('person').textContent = '';
+    } else {
+      $('person').textContent = 'Angemeldet als ' + sitzungLesen().name;
+    }
+    if (!OHNE_KONTO && !gruppe && C.farben === 'user') {
       // Julius' Fassung: eigene Gruppe für sich selbst, beim ersten Start angelegt
       try {
         const neu = await rpc('grp_create', { p_name: C.gruppenName });
