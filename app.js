@@ -129,7 +129,7 @@
     if (name === 'heute') heuteZeigen();
     if (name === 'auswahl') auswahlZeigen();
   }
-  document.querySelectorAll('.reiter').forEach((b) => b.addEventListener('click', () => reiter(b.dataset.ansicht)));
+  document.querySelectorAll('[data-ansicht]').forEach((b) => b.addEventListener('click', () => reiter(b.dataset.ansicht)));
 
   /* ---------- Konto (Anmeldung als Person) ---------- */
   // Auf diesem Gerät merkt sich die App nur den Namen. Das Passwort wird bei Supabase geprüft.
@@ -435,7 +435,7 @@
       heute.forEach((x) => { if (gewaehlt.includes(x.funktion)) eintraege.push({ ...x, app: a }); });
     });
     eintraege.sort((x, y) => new Date(x.zeit) - new Date(y.zeit));
-    if (!eintraege.length) { liste.appendChild(el('p', 'Noch nichts ausgewählt oder keine Einträge. Wähle unter „Funktionen“ aus.', 'leise')); return; }
+    if (!eintraege.length) { liste.appendChild(el('p', 'Noch nichts ausgewählt oder keine Einträge. Wähle unter „Heute einrichten“ aus.', 'leise')); return; }
     eintraege.forEach((x) => {
       const karte = el('a', null, 'karte heute-karte');
       karte.href = x.app.url; karte.target = '_blank'; karte.rel = 'noopener';
@@ -570,7 +570,7 @@
     try {
       await alleLaden();
       kachelnZeigen();
-      heuteZeigen();
+      reiter('heute');
     } catch (err) { meldung(err.message, 'fehler'); stand('Offline'); }
   }
   gruppe = gruppeLesen();

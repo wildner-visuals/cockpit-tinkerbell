@@ -92,13 +92,13 @@
     <div id="hinweise" class="hinweise" hidden></div>
 
     <nav class="reiter-leiste" aria-label="Bereiche">
-      <button class="reiter aktiv" data-ansicht="dashboard">Dashboard</button>
-      <button class="reiter" data-ansicht="heute">Heute</button>
-      <button class="reiter" data-ansicht="auswahl">Funktionen</button>
+      <button class="reiter aktiv" data-ansicht="heute">Heute</button>
+      <button class="reiter" data-ansicht="dashboard">Dashboard</button>
+      <button class="reiter" data-ansicht="auswahl">Heute einrichten</button>
     </nav>
 
     <!-- Dashboard: alle Apps zum Öffnen -->
-    <section id="dashboard" class="seite">
+    <section id="dashboard" class="seite" hidden>
       <div class="anordnen-kopf">
         <p class="leise">Alle Apps. Ein Tipp öffnet die App mit allen Details.</p>
         <button type="button" class="knopf zweit klein" id="anordnen">Anordnen</button>
@@ -111,8 +111,12 @@
     </section>
 
     <!-- Heute: nur die ausgewählten Funktionen -->
-    <section id="heute" class="seite" hidden>
-      <p class="leise">Nur was du unter „Funktionen“ gewählt hast.</p>
+    <section id="heute" class="seite">
+      <div class="anordnen-kopf">
+        <p class="leise">Nur was du unter „Heute einrichten“ gewählt hast.</p>
+        <button type="button" class="knopf zweit klein" data-ansicht="auswahl">Heute einrichten</button>
+      </div>
+      <button type="button" class="knopf zweit klein" data-ansicht="dashboard">Zum Dashboard</button>
       <div id="heute-liste"></div>
     </section>
 
