@@ -67,7 +67,7 @@
     habit: ['Gewohnheiten heute'],
     kochbuch: ['Wochenplan heute'],
     haus: ['Aufgaben fällig'],
-    vergissmeinnicht: ['Offene Einkäufe'],
+    vergissmeinnicht: ['Reisen: noch nicht gepackt', 'Listen: noch offen'],
     rauchfrei: ['Heute geraucht'],
     lager: ['Nachkaufen'],
     lougenuss: ['Lieferungen'],
