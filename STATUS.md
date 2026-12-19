@@ -2,6 +2,15 @@
 
 Ein Code, zwei Fassungen (`config.js`: `farben: 'partner'` = Lou/Tinkerbell, `farben: 'user'` = User-Cockpit). Live: Lou = Repo `cockpit-tinkerbell`, User = Repo `cockpit-gast`. Beim Veröffentlichen alle Dateien außer `config.js` und `README.md` in beide Repos.
 
+## Stand 19.12.2026, Runde 2 (cockpit-v16)
+- Übersichtlicher: Statt der langen Liste „Demnächst“ gibt es oben einen Wochenstreifen (sieben Tage, Punkte = Einträge, grün = erledigt). Antippen zeigt nur diesen Tag, „Zurück zu heute“ kehrt um. Warum: Die Liste wurde mit vielen Terminen lang und schob „Heute“ nach unten.
+- Idee 1, Wochenstreifen (siehe oben).
+- Idee 2, Atempause: Mehr-Menü oder Suche, eine Minute (5 Runden: 4 s ein, 2 s halten, 6 s aus) mit wachsendem Kreis. Warum: Eine kleine, ruhige Funktion für den Alltag, ohne dass eine App etwas liefern muss.
+- Idee 3, Heute teilen: Liste mit ☐/✔ über das Teilen-Menü, sonst in die Zwischenablage.
+- Funktion: Abhaken zeigt unten „Rückgängig“ (6 Sekunden). Offline und wieder online melden sich kurz.
+- Look: Der Schein oben ändert sich leise mit der Tageszeit (Morgen, Tag, Abend, Nacht).
+- Geprüft am Mac mit erfundenen Daten: Wochenstreifen und Tagesansicht, Mehr-Menü, Atempause. Nicht geprüft: iPhone, Teilen-Menü, Rückgängig-Toast nur durch Code gelesen.
+
 ## Stand 19.12.2026, Runde 1: neu aufgebaut (cockpit-v15)
 - Übersichtlicher: Reiter unten mit Symbolen (Heute, Apps, Einrichten) statt Chips oben; Kopf nur noch Name, Stand, Suche, Aktualisieren, Mehr (Abmelden und Gruppe wechseln wandern ins Mehr-Menü). Heute zeigt Gruß, Datum und eine große Karte „Als Nächstes“, darunter Überfällig, Heute, Demnächst (7 Tage). Warum: Oben standen zwei Erklärsätze und zwei Knöpfe, die dasselbe wie die Reiter taten.
 - Idee 1, Tagesring mit Abhaken: Haken links an jedem Eintrag, der Ring zeigt „erledigt/gesamt“, Zahl am Reiter Heute. Die Haken liegen nur auf dem Gerät (8 Tage), nicht in der Datenbank. Warum: Die Apps liefern nur Einträge, keinen Erledigt-Status. Offen: Haken werden nicht mit der App abgeglichen.

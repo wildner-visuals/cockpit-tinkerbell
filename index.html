@@ -102,6 +102,7 @@
         </div>
         <div class="tagring" id="tag-ring" role="img" aria-label="Fortschritt heute"></div>
       </div>
+      <div id="wochen-streifen" class="woche" role="group" aria-label="Sieben Tage ab heute"></div>
       <div id="heute-liste"></div>
     </section>
 
@@ -147,11 +148,23 @@
       <h2 id="blatt-titel">Mehr</h2>
       <p class="leise" id="person"></p>
       <div id="blatt-inhalt"></div>
+      <button class="knopf zweit mehr-zeile" id="pause-start" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg>Atempause, eine Minute</button>
+      <button class="knopf zweit mehr-zeile" id="heute-teilen" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></svg>Heute teilen</button>
       <button class="knopf zweit" id="gruppe-wechseln" type="button">Gruppe wechseln</button>
       <button class="knopf zweit" id="abmelden" type="button">Abmelden</button>
       <button class="knopf" id="blatt-zu" type="button">Schließen</button>
     </div>
   </div>
+
+  <!-- Atempause -->
+  <div id="pause-hg" class="pause-hg" role="dialog" aria-modal="true" aria-label="Atempause" hidden>
+    <button type="button" class="icon pause-zu" id="pause-zu" aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="pause-kreis" id="pause-kreis" aria-hidden="true"><span></span></div>
+    <p class="pause-text" id="pause-text" aria-live="polite"></p>
+    <p class="leise" id="pause-rest"></p>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden><span id="toast-text"></span><button type="button" id="toast-aktion" hidden></button></div>
 
   <!-- Suche und Befehle -->
   <div id="suche-hg" class="blatt-hg" hidden>

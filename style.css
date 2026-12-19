@@ -196,3 +196,39 @@ details.erledigt summary { cursor: pointer; color: var(--leise); font-size: 13px
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 @media (min-width: 720px) { .kopf, .meldung, .hinweise { max-width: 720px; margin-left: auto; margin-right: auto; } .kopf { padding-left: 16px; padding-right: 16px; } }
 @media (max-width: 340px) { .kacheln { grid-template-columns: repeat(2, 1fr); } h1 { font-size: 23px; } }
+
+/* ---------- Runde 2 (19.12.2026): Wochenstreifen, Atempause, Toast, Tageszeit ---------- */
+.woche { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 0 0 6px; }
+.woche-tag { display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 66px; padding: 8px 0 6px; border-radius: 14px; border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); font: inherit; cursor: pointer; transition: transform .12s, background .15s, border-color .15s; }
+.woche-tag:active { transform: scale(.94); }
+.woche-tag small { font-size: 11px; color: var(--leise); text-transform: uppercase; letter-spacing: .5px; }
+.woche-tag b { font-size: 17px; font-variant-numeric: tabular-nums; }
+.woche-tag.heute small { color: var(--akzent); }
+.woche-tag.aktiv { background: color-mix(in srgb, var(--akzent) 18%, var(--flaeche2)); border-color: color-mix(in srgb, var(--akzent) 60%, var(--linie)); }
+.woche-punkte { display: flex; gap: 3px; min-height: 6px; }
+.woche-punkte i { width: 6px; height: 6px; border-radius: 50%; background: var(--akzent); }
+.woche-punkte i.fertig { background: var(--gut); }
+.zurueck-heute { margin: 12px 0 0; }
+.mehr-zeile { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.mehr-zeile svg { width: 20px; height: 20px; }
+
+.toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 70; width: max-content; max-width: 92%; display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 16px; border-radius: 16px; background: var(--flaeche2); border: 1px solid var(--linie); box-shadow: 0 10px 30px var(--schatten); font-size: 14px; animation: toast-rein .22s ease-out; }
+.toast button { font: inherit; font-weight: 700; font-size: 14px; color: var(--akzent); background: none; border: 0; padding: 0 4px; min-height: 40px; cursor: pointer; }
+@keyframes toast-rein { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+.pause-hg { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; background: radial-gradient(700px 500px at 50% 40%, var(--glow), transparent 70%), var(--bg); animation: schleier .3s ease-out; }
+.pause-zu { position: absolute; top: calc(var(--oben) + 12px); right: 16px; }
+.pause-kreis { position: relative; width: 220px; height: 220px; display: grid; place-items: center; }
+.pause-kreis::before, .pause-kreis::after { content: ""; position: absolute; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--akzent) 35%, transparent); }
+.pause-kreis::before { inset: 0; } .pause-kreis::after { inset: 18px; }
+.pause-kreis span { width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--akzent) 70%, white), var(--akzent) 55%, var(--akzent2)); box-shadow: 0 0 60px color-mix(in srgb, var(--akzent) 45%, transparent); transform: scale(.55); transition: transform 4s ease-in-out; }
+.pause-kreis.ein span { transform: scale(1); transition-duration: 4s; }
+.pause-kreis.halten span { transform: scale(1); transition-duration: .2s; }
+.pause-kreis.aus span { transform: scale(.55); transition-duration: 6s; }
+.pause-text { font-size: 24px; font-weight: 650; margin: 0; min-height: 1.4em; }
+[data-farben="partner"] .pause-text { font-family: "Fraunces", Georgia, serif; }
+
+/* Tageszeit: der Schein oben verändert sich leise */
+body[data-zeit="morgen"] { --glow: color-mix(in srgb, var(--akzent) 22%, transparent); }
+body[data-zeit="abend"] { --glow: color-mix(in srgb, var(--akzent2) 26%, transparent); }
+body[data-zeit="nacht"] { --glow: color-mix(in srgb, var(--akzent) 8%, transparent); }

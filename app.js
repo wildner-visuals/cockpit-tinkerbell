@@ -159,6 +159,20 @@
   const eintragId = (x) => x.app.key + '|' + x.funktion + '|' + x.titel + '|' + x.zeit;
   function nutzen(key) { const n = jsonLesen(NUTZ_K, {}); n[key] = { n: ((n[key] || {}).n || 0) + 1, t: Date.now() }; jsonMerken(NUTZ_K, n); }
   const vibrieren = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* ohne Haptik */ } };
+  // Kurze Rückmeldung unten, optional mit Rückgängig
+  let toastZeit = null;
+  function toast(text, aktion, tun) {
+    $('toast-text').textContent = text;
+    const b = $('toast-aktion'); b.hidden = !aktion; b.textContent = aktion || '';
+    b.onclick = () => { $('toast').hidden = true; clearTimeout(toastZeit); if (tun) tun(); };
+    $('toast').hidden = false; clearTimeout(toastZeit);
+    toastZeit = setTimeout(() => { $('toast').hidden = true; }, aktion ? 6000 : 3000);
+  }
+  // Tageszeit steuert den Schein oben (nur CSS)
+  function tageszeit() { const h = new Date().getHours(); document.body.dataset.zeit = h < 5 || h >= 22 ? 'nacht' : h < 11 ? 'morgen' : h < 17 ? 'tag' : 'abend'; }
+  tageszeit(); setInterval(tageszeit, 600000);
+  window.addEventListener('offline', () => meldung('Offline. Du siehst den letzten Stand.', ''));
+  window.addEventListener('online', () => { meldung('Wieder online.', 'erfolg'); if (!$('app').hidden) stillNachladen(); });
 
   /* ---------- Ansichten ---------- */
   function zeige(id) { ['konto', 'gruppe', 'app'].forEach((x) => { $(x).hidden = x !== id; }); }
@@ -529,7 +543,7 @@
     const an = erl[id] === undefined;
     if (an) erl[id] = Date.now(); else delete erl[id];
     jsonMerken(ERL_K, erl);
-    if (an) vibrieren(12);
+    if (an) { vibrieren(12); toast('„' + x.titel + '“ erledigt', 'Rückgängig', () => erledigtUmschalten(x, null)); }
     if (zeile) zeile.classList.toggle('fertig', an);
     setTimeout(heuteZeigen, an ? 380 : 0);
   }
@@ -585,6 +599,40 @@
     return k;
   }
 
+  /* Wochenstreifen: sieben Tage ab heute, Punkte = Einträge, Antippen zeigt den Tag */
+  let wochenTag = 0;
+  const tagIndex = (x, t0) => Math.floor((new Date(x.zeit).getTime() - t0) / 86400000);
+  function wocheZeichnen(st) {
+    const box = $('wochen-streifen'); box.replaceChildren();
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(st.t0 + i * 86400000 + 43200000);
+      const hier = st.alle.filter((x) => tagIndex(x, st.t0) === i);
+      const b = el('button', null, 'woche-tag' + (i === 0 ? ' heute' : '') + (i === wochenTag ? ' aktiv' : ''));
+      b.type = 'button'; b.setAttribute('aria-pressed', String(i === wochenTag));
+      b.setAttribute('aria-label', d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }) + ', ' + hier.length + (hier.length === 1 ? ' Eintrag' : ' Einträge'));
+      b.appendChild(el('small', d.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '')));
+      b.appendChild(el('b', String(d.getDate())));
+      const p = el('span', null, 'woche-punkte');
+      hier.slice(0, 3).forEach((x) => p.appendChild(el('i', null, st.erl[eintragId(x)] !== undefined ? 'fertig' : '')));
+      b.appendChild(p);
+      b.addEventListener('click', () => { wochenTag = i === wochenTag ? 0 : i; heuteZeigen(); });
+      box.appendChild(b);
+    }
+  }
+  // Ein anderer Tag der Woche: nur dessen Einträge
+  function tagListe(st) {
+    const liste = $('heute-liste');
+    const d = new Date(st.t0 + wochenTag * 86400000 + 43200000);
+    const hier = st.alle.filter((x) => tagIndex(x, st.t0) === wochenTag);
+    const a = el('div', null, 'abschnitt'); a.appendChild(el('h2', d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' }))); a.appendChild(el('span', hier.length + (hier.length === 1 ? ' Eintrag' : ' Einträge')));
+    liste.appendChild(a);
+    if (!hier.length) liste.appendChild(el('p', 'Frei. Nichts geplant.', 'leise'));
+    hier.forEach((x) => liste.appendChild(eintragZeile(x, st, 'spaeter')));
+    const z = el('button', 'Zurück zu heute', 'knopf zweit klein zurueck-heute'); z.type = 'button';
+    z.addEventListener('click', () => { wochenTag = 0; heuteZeigen(); });
+    liste.appendChild(z);
+  }
+
   function heuteZeigen() {
     const liste = $('heute-liste'); liste.replaceChildren();
     const name = REG ? ((sitzungLesen() || {}).name || '') : C.anzeigename;
@@ -594,6 +642,8 @@
     const datum = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
     $('heute-sub').textContent = datum + (st.faellig.length ? ' · ' + (st.offen.length ? st.offen.length + ' offen' : 'alles erledigt') : '');
     ringZeichnen(st.fertig.length, st.faellig.length);
+    wocheZeichnen(st);
+    if (wochenTag > 0) { tagListe(st); return; }
     const zahl = $('heute-zahl'); zahl.hidden = !st.offen.length; zahl.textContent = st.offen.length;
     if (st.faellig.length) { const v = jsonLesen(VERL_K, {}); v[tagKey()] = { d: st.fertig.length, t: st.faellig.length }; Object.keys(v).sort().slice(0, -30).forEach((k) => delete v[k]); jsonMerken(VERL_K, v); }
 
@@ -624,7 +674,6 @@
       f.appendChild(el('p', 'Alles erledigt für heute.'));
       liste.appendChild(f);
     }
-    if (st.spaeter.length) { abschnitt('Demnächst', st.spaeter.length + ' in 7 Tagen'); st.spaeter.forEach((x) => liste.appendChild(eintragZeile(x, st, 'spaeter'))); }
     if (st.fertig.length) {
       const d = el('details', null, 'erledigt');
       d.appendChild(el('summary', 'Erledigt (' + st.fertig.length + ')'));
@@ -696,6 +745,49 @@
   $('blatt-zu').addEventListener('click', blattZu);
   $('blatt-hg').addEventListener('click', (e) => { if (e.target === $('blatt-hg')) blattZu(); });
 
+  /* ---------- Atempause: eine Minute ruhig atmen (4 s ein, 2 s halten, 6 s aus, fünf Runden) ---------- */
+  let pauseZeit = null;
+  function pauseEnde() {
+    clearTimeout(pauseZeit); pauseZeit = null;
+    $('pause-hg').hidden = true; $('pause-kreis').className = 'pause-kreis';
+  }
+  function pauseStart() {
+    blattZu(); $('suche-hg').hidden = true;
+    const kreis = $('pause-kreis'), text = $('pause-text'), rest = $('pause-rest');
+    $('pause-hg').hidden = false;
+    let runde = 0;
+    const phasen = [['ein', 'Einatmen', 4000], ['halten', 'Halten', 2000], ['aus', 'Ausatmen', 6000]];
+    const schritt = (i) => {
+      if (runde >= 5) { kreis.className = 'pause-kreis'; text.textContent = 'Gut gemacht.'; rest.textContent = ''; pauseZeit = setTimeout(pauseEnde, 2500); return; }
+      const p = phasen[i];
+      kreis.className = 'pause-kreis ' + p[0]; text.textContent = p[1];
+      rest.textContent = 'Runde ' + (runde + 1) + ' von 5';
+      if (i === 0) vibrieren(10);
+      if (i === 2) runde++;
+      pauseZeit = setTimeout(() => schritt((i + 1) % 3), p[2]);
+    };
+    kreis.className = 'pause-kreis'; text.textContent = 'Setz dich bequem hin'; rest.textContent = '';
+    pauseZeit = setTimeout(() => schritt(0), 1800);
+  }
+  $('pause-start').addEventListener('click', pauseStart);
+  $('pause-zu').addEventListener('click', pauseEnde);
+
+  /* ---------- Heute teilen ---------- */
+  async function heuteTeilen() {
+    blattZu();
+    const st = heuteStand();
+    const datum = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+    const zeile = (x) => (st.erl[eintragId(x)] !== undefined ? '✔ ' : '☐ ') + uhr(x.zeit) + ' ' + x.titel + ' (' + x.app.name + ')';
+    const teile = st.faellig.map(zeile);
+    if (!teile.length) { toast('Für heute ist nichts zu teilen.'); return; }
+    const text = datum + '\n' + teile.join('\n');
+    try {
+      if (navigator.share) await navigator.share({ title: 'Heute', text });
+      else { await navigator.clipboard.writeText(text); toast('Liste kopiert.'); }
+    } catch (e) { /* abgebrochen */ }
+  }
+  $('heute-teilen').addEventListener('click', heuteTeilen);
+
   /* ---------- Suche und Befehle ---------- */
   let sucheErgebnisse = [];
   function sucheOffen(an) {
@@ -712,7 +804,9 @@
       { t: 'Zu Heute', s: 'Deine Übersicht', tun: () => reiter('heute') },
       { t: 'Alle Apps', s: 'Zum Dashboard', tun: () => reiter('dashboard') },
       { t: 'Heute einrichten', s: 'Funktionen wählen', tun: () => reiter('auswahl') },
-      { t: 'Apps anordnen', s: 'Reihenfolge und Bereiche', tun: () => { reiter('dashboard'); if (!anordnen) $('anordnen').click(); } }
+      { t: 'Apps anordnen', s: 'Reihenfolge und Bereiche', tun: () => { reiter('dashboard'); if (!anordnen) $('anordnen').click(); } },
+      { t: 'Atempause', s: 'Eine Minute ruhig atmen', tun: () => pauseStart() },
+      { t: 'Heute teilen', s: 'Liste senden oder kopieren', tun: () => heuteTeilen() }
     ].filter((b) => passt(b.t) || passt(b.s));
     const apps = APPS.filter((a) => passt(a.name)).map((a) => ({ t: a.name, s: 'App öffnen', bild: ikon(a), tun: () => appOeffnen(a) }));
     const eintraege = q ? heuteEintraege().filter((x) => passt(x.titel) || passt(x.details)).slice(0, 6).map((x) => ({ t: x.titel, s: x.app.name + ' · ' + zeitText(x.zeit), bild: ikon(x.app), tun: () => appOeffnen(x.app) })) : [];
