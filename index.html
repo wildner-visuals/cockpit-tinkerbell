@@ -67,22 +67,24 @@
 
   <!-- Hauptbereich -->
   <main id="app" hidden>
+    <div id="zieh" class="zieh" aria-hidden="true"><span></span></div>
     <header class="kopf">
       <div class="marke">
         <div class="ringe klein" aria-hidden="true"><span></span><span></span><span></span></div>
         <div>
           <div class="titel" id="gruppen-titel">Cockpit</div>
-          <div class="leise" id="person"></div>
-          <div class="leise" id="stand">&nbsp;</div>
+          <div class="leise klein" id="stand">&nbsp;</div>
         </div>
       </div>
       <div class="kopf-knoepfe">
-        <button class="knopf zweit klein" id="abmelden" type="button">Abmelden</button>
+        <button class="icon" id="suche-knopf" aria-label="Suchen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+        </button>
         <button class="icon" id="neu-laden" aria-label="Aktualisieren">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>
         </button>
-        <button class="icon" id="gruppe-wechseln" aria-label="Gruppe wechseln">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 11a3 3 0 1 0 0-6"/><path d="M18 20c0-2.2-1.2-4-3-5"/></svg>
+        <button class="icon" id="mehr-knopf" aria-label="Mehr">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/></svg>
         </button>
       </div>
     </header>
@@ -91,42 +93,77 @@
     <!-- Hinweise von Julius (z. B. neue App freigeschaltet), nur User-Cockpit -->
     <div id="hinweise" class="hinweise" hidden></div>
 
-    <nav class="reiter-leiste" aria-label="Bereiche">
-      <button class="reiter aktiv" data-ansicht="heute">Heute</button>
-      <button class="reiter" data-ansicht="dashboard">Dashboard</button>
-      <button class="reiter" data-ansicht="auswahl">Heute einrichten</button>
-    </nav>
+    <!-- Heute: nur die ausgewählten Funktionen -->
+    <section id="heute" class="seite">
+      <div class="heute-kopf">
+        <div>
+          <h1 id="gruss"></h1>
+          <p class="leise" id="heute-sub"></p>
+        </div>
+        <div class="tagring" id="tag-ring" role="img" aria-label="Fortschritt heute"></div>
+      </div>
+      <div id="heute-liste"></div>
+    </section>
 
     <!-- Dashboard: alle Apps zum Öffnen -->
     <section id="dashboard" class="seite" hidden>
-      <div class="anordnen-kopf">
-        <p class="leise">Alle Apps. Ein Tipp öffnet die App mit allen Details.</p>
+      <div class="seiten-kopf">
+        <h1>Apps</h1>
         <button type="button" class="knopf zweit klein" id="anordnen">Anordnen</button>
       </div>
       <div id="anordnen-leiste" class="anordnen-leiste" hidden>
         <input id="bereich-name" type="text" maxlength="30" placeholder="Neuer Bereich, z. B. Haushalt">
         <button type="button" class="knopf zweit klein" id="bereich-dazu">Bereich anlegen</button>
       </div>
+      <div id="zuletzt"></div>
       <div id="kacheln"></div>
-    </section>
-
-    <!-- Heute: nur die ausgewählten Funktionen -->
-    <section id="heute" class="seite">
-      <div class="anordnen-kopf">
-        <p class="leise">Nur was du unter „Heute einrichten“ gewählt hast.</p>
-        <button type="button" class="knopf zweit klein" data-ansicht="auswahl">Heute einrichten</button>
-      </div>
-      <button type="button" class="knopf zweit klein" data-ansicht="dashboard">Zum Dashboard</button>
-      <div id="heute-liste"></div>
     </section>
 
     <!-- Funktionen wählen -->
     <section id="auswahl" class="seite" hidden>
+      <div class="seiten-kopf"><h1>Heute einrichten</h1></div>
       <p class="leise">Wähle, was auf „Heute“ erscheinen soll.</p>
       <div id="auswahl-liste"></div>
-      <button type="button" class="knopf" id="auswahl-speichern">Speichern</button>
+      <div class="speichern-leiste"><button type="button" class="knopf" id="auswahl-speichern">Speichern</button></div>
     </section>
+
+    <nav class="reiter-leiste" aria-label="Bereiche">
+      <button class="reiter aktiv" data-ansicht="heute">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Heute<i class="reiter-zahl" id="heute-zahl" hidden></i>
+      </button>
+      <button class="reiter" data-ansicht="dashboard">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Apps
+      </button>
+      <button class="reiter" data-ansicht="auswahl">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M18 8h2M4 16h2M11 16h9"/><circle cx="15.5" cy="8" r="2.3"/><circle cx="8.5" cy="16" r="2.3"/></svg>Einrichten
+      </button>
+    </nav>
   </main>
+
+  <!-- Mehr-Menü -->
+  <div id="blatt-hg" class="blatt-hg" hidden>
+    <div class="blatt" role="dialog" aria-modal="true" aria-labelledby="blatt-titel">
+      <div class="blatt-griff" aria-hidden="true"></div>
+      <h2 id="blatt-titel">Mehr</h2>
+      <p class="leise" id="person"></p>
+      <div id="blatt-inhalt"></div>
+      <button class="knopf zweit" id="gruppe-wechseln" type="button">Gruppe wechseln</button>
+      <button class="knopf zweit" id="abmelden" type="button">Abmelden</button>
+      <button class="knopf" id="blatt-zu" type="button">Schließen</button>
+    </div>
+  </div>
+
+  <!-- Suche und Befehle -->
+  <div id="suche-hg" class="blatt-hg" hidden>
+    <div class="blatt suche" role="dialog" aria-modal="true" aria-label="Suchen">
+      <div class="suche-feld">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+        <input id="suche-text" type="search" placeholder="App, Eintrag oder Befehl" autocomplete="off" aria-label="Suchen">
+        <button type="button" class="icon" id="suche-zu" aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div id="suche-liste" class="suche-liste"></div>
+    </div>
+  </div>
 
   <script src="config.js"></script>
   <script src="app.js" defer></script>

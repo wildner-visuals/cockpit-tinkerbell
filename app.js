@@ -136,14 +136,42 @@
     clearTimeout(meldung.t); meldung.t = setTimeout(() => { m.hidden = true; }, 4000);
   }
   function stand(text) { $('stand').textContent = text; }
+  const jsonLesen = (k, ersatz) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? ersatz : v; } catch (e) { return ersatz; } };
+  const jsonMerken = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* Speicher voll: nur nicht gemerkt */ } };
+  const ERL_K = 'cockpit.erledigt', VERL_K = 'cockpit.verlauf', NUTZ_K = 'cockpit.nutzung', CACHE_K = 'cockpit.cache';
+  const tagKey = (d) => { d = d || new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const uhr = (iso) => { const d = new Date(iso); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  function vorText(iso) {
+    const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+    return m < 1 ? 'gerade eben' : m < 60 ? 'vor ' + m + ' Min.' : m < 1440 ? 'vor ' + Math.round(m / 60) + ' Std.' : 'vor ' + Math.round(m / 1440) + ' Tg.';
+  }
+  function inText(iso) {
+    const m = Math.round((new Date(iso).getTime() - Date.now()) / 60000), a = Math.abs(m);
+    const t = a < 60 ? a + ' Min.' : a < 1440 ? Math.round(a / 60) + ' Std.' : Math.round(a / 1440) + ' Tg.';
+    return a < 1 ? 'jetzt' : (m > 0 ? 'in ' : 'vor ') + t;
+  }
+  // Erledigt-Haken liegen nur auf diesem Gerät (Eintrag-Kennung -> Zeitpunkt), nach 8 Tagen werden sie vergessen
+  function erledigtLesen() {
+    const o = jsonLesen(ERL_K, {}), grenze = Date.now() - 8 * 86400000, neu = {};
+    Object.keys(o).forEach((k) => { if (o[k] > grenze) neu[k] = o[k]; });
+    return neu;
+  }
+  const eintragId = (x) => x.app.key + '|' + x.funktion + '|' + x.titel + '|' + x.zeit;
+  function nutzen(key) { const n = jsonLesen(NUTZ_K, {}); n[key] = { n: ((n[key] || {}).n || 0) + 1, t: Date.now() }; jsonMerken(NUTZ_K, n); }
+  const vibrieren = (ms) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* ohne Haptik */ } };
 
   /* ---------- Ansichten ---------- */
   function zeige(id) { ['konto', 'gruppe', 'app'].forEach((x) => { $(x).hidden = x !== id; }); }
+  let aktuell = 'heute';
   function reiter(name) {
+    const wechsel = name !== aktuell;
+    aktuell = name;
     ['dashboard', 'heute', 'auswahl'].forEach((n) => { $(n).hidden = n !== name; });
     document.querySelectorAll('.reiter').forEach((b) => b.classList.toggle('aktiv', b.dataset.ansicht === name));
     if (name === 'heute') heuteZeigen();
+    if (name === 'dashboard') kachelnZeigen();
     if (name === 'auswahl') auswahlZeigen();
+    if (wechsel) window.scrollTo(0, 0);
   }
   document.querySelectorAll('[data-ansicht]').forEach((b) => b.addEventListener('click', () => reiter(b.dataset.ansicht)));
 
@@ -228,7 +256,9 @@
   // Konto-Fassung (Tinkerbell): ein fester Account pro Anmeldung, kein Wechseln
   $('gruppe-wechseln').hidden = (!OHNE_KONTO && C.farben !== 'user') || REG;
   $('abmelden').addEventListener('click', () => {
+    blattZu();
     localStorage.removeItem(SITZUNG);
+    localStorage.removeItem(CACHE_K);
     localStorage.removeItem(FREI_K);
     gruppeSpeichern(null);
     gruppe = null; feeds = {}; auswahl = {}; FREI = null; VOLL = false;
@@ -266,6 +296,7 @@
     } catch (err) { gruppeFehler(err.message); }
   });
   $('gruppe-wechseln').addEventListener('click', () => {
+    blattZu();
     if (!confirm(WORTE.wort + ' wechseln? Die Daten bleiben in der Datenbank.')) return;
     gruppeSpeichern(null); gruppe = null; feeds = {}; auswahl = {};
     zeige('gruppe');
@@ -285,7 +316,22 @@
     auswahl = (ausw && ausw.daten && ausw.daten.auswahl) || {};
     alleLayouts = (ausw && ausw.daten && ausw.daten.layouts) || {};
     layout = alleLayouts[C.anzeigename] || (ausw && ausw.daten && ausw.daten.layout) || { reihe: [], bereiche: [], zu: {}, aus: [] };
-    stand(fehler ? 'Stand unvollständig (' + fehler + ' Fehler)' : 'Stand: ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }));
+    stand(fehler ? 'Stand unvollständig (' + fehler + ' Fehler)' : 'Aktualisiert ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr');
+    letzteLadung = Date.now();
+    if (!fehler && gruppe) jsonMerken(CACHE_K, { g: gruppe.id, feeds, auswahl, alleLayouts, apps: APPS.map((a) => a.key), t: Date.now() });
+  }
+  let letzteLadung = 0;
+  // Letzten Stand sofort zeigen, die Datenbank liefert danach nach
+  function schnellstart() {
+    const c = jsonLesen(CACHE_K, null), g0 = gruppeLesen(), sz = sitzungLesen();
+    if (!c || !g0 || c.g !== g0.id || !(OHNE_KONTO || (sz && sz.token))) return false;
+    if (!ALLE_APPS) ALLE_APPS = APPS.slice();
+    APPS = ALLE_APPS.filter((a) => (c.apps || []).includes(a.key));
+    gruppe = g0; feeds = c.feeds || {}; auswahl = c.auswahl || {}; alleLayouts = c.alleLayouts || {};
+    layout = alleLayouts[C.anzeigename] || { reihe: [], bereiche: [], zu: {}, aus: [] };
+    zeige('app'); kachelnZeigen(); reiter('heute');
+    stand('Gespeichert ' + vorText(new Date(c.t).toISOString()));
+    return true;
   }
 
   /* ---------- Dashboard: Reihenfolge, Bereiche, Ausblenden (wie im Jarvis-Cockpit) ---------- */
@@ -346,6 +392,7 @@
     layoutAufraeumen();
     $('gruppen-titel').textContent = gruppe ? gruppe.name : 'Cockpit';
     const k = $('kacheln'); k.replaceChildren();
+    zuletztZeigen();
 
     const kachel = (a) => {
       const f = feeds[a.key];
@@ -356,7 +403,16 @@
       const bild = el('img'); bild.src = ikon(a); bild.alt = ''; bild.width = 52; bild.height = 52; bild.loading = 'lazy';
       karte.appendChild(bild);
       karte.appendChild(el('div', a.name, 'kachel-name'));
-      karte.appendChild(el('div', f ? 'Daten vorhanden' : 'Noch keine Daten', 'leise'));
+      const offen = heuteAnzahl()[a.key] || 0;
+      const info = el('div', null, 'kachel-info' + (offen ? ' heute' : ''));
+      if (offen) info.textContent = offen + ' heute';
+      else {
+        const alt = f && f.stand ? Date.now() - new Date(f.stand).getTime() : null;
+        info.appendChild(el('i', null, 'punkt' + (alt === null ? '' : alt < 3600000 ? ' frisch' : alt < 86400000 ? ' mittel' : '')));
+        info.appendChild(el('span', f && f.stand ? vorText(f.stand) : 'Keine Daten'));
+      }
+      karte.appendChild(info);
+      if (!anordnen) karte.addEventListener('click', () => nutzen(a.key));
       if (anordnen) karte.appendChild(werkzeug(a));
       return karte;
     };
@@ -411,7 +467,7 @@
     layout.bereiche.forEach((b) => abschnitt(b.name, sichtbar.filter((key) => bereichVon(key) === b.id), b.id));
     abschnitt(layout.bereiche.length ? 'Ohne Bereich' : 'Alle Apps', sichtbar.filter((key) => !bereichVon(key)), null);
 
-    if (REG && !APPS.length) k.appendChild(el('p', 'Noch keine Apps freigeschaltet. Julius schaltet sie für dich frei, du bekommst dann einen Hinweis.', 'leise'));
+    if (REG && !APPS.length) k.appendChild(el('p', 'Noch keine Apps freigeschaltet. Julius schaltet sie für dich frei, du bekommst dann einen Hinweis.', 'leise nichts'));
 
     if (anordnen && layout.aus.length) {
       const box = el('section', null, 'bereich');
@@ -442,25 +498,157 @@
     layoutSpeichern(); kachelnZeigen();
   });
 
-  function heuteZeigen() {
-    const liste = $('heute-liste'); liste.replaceChildren();
-    const eintraege = [];
+  /* ---------- Heute ---------- */
+  const SYM_HAKEN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  function heuteEintraege() {
+    const liste = [];
     APPS.forEach((a) => {
       const gewaehlt = auswahl[a.key] || [];
       const heute = (feeds[a.key] && feeds[a.key].daten && feeds[a.key].daten.heute) || [];
-      heute.forEach((x) => { if (gewaehlt.includes(x.funktion)) eintraege.push({ ...x, app: a }); });
+      heute.forEach((x) => { if (gewaehlt.includes(x.funktion) && !isNaN(new Date(x.zeit))) liste.push({ ...x, app: a }); });
     });
-    eintraege.sort((x, y) => new Date(x.zeit) - new Date(y.zeit));
-    if (!eintraege.length) { liste.appendChild(el('p', 'Noch nichts ausgewählt oder keine Einträge. Wähle unter „Heute einrichten“ aus.', 'leise')); return; }
-    eintraege.forEach((x) => {
-      const karte = el('a', null, 'karte heute-karte');
-      karte.href = x.app.url; karte.target = '_blank'; karte.rel = 'noopener';
-      karte.appendChild(el('div', x.app.name + ' · ' + x.funktion, 'leise'));
-      karte.appendChild(el('div', x.titel, 'heute-titel'));
-      karte.appendChild(el('div', zeitText(x.zeit), 'leise'));
-      if (x.details) karte.appendChild(el('div', x.details, 'leise'));
-      liste.appendChild(karte);
+    return liste.sort((x, y) => new Date(x.zeit) - new Date(y.zeit));
+  }
+  // Einträge, die heute oder früher dran sind (ohne die, die schon vor heute abgehakt wurden)
+  function heuteStand() {
+    const erl = erledigtLesen(), t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    const alle = heuteEintraege(), t1 = t0.getTime() + 86400000, t8 = t0.getTime() + 8 * 86400000;
+    const zt = (x) => new Date(x.zeit).getTime();
+    const faellig = alle.filter((x) => zt(x) < t1 && (erl[eintragId(x)] === undefined || erl[eintragId(x)] >= t0.getTime()));
+    return {
+      erl, t0: t0.getTime(), t1, alle,
+      faellig, fertig: faellig.filter((x) => erl[eintragId(x)] !== undefined),
+      offen: faellig.filter((x) => erl[eintragId(x)] === undefined),
+      spaeter: alle.filter((x) => zt(x) >= t1 && zt(x) < t8)
+    };
+  }
+  const heuteAnzahl = () => { const z = {}; heuteStand().offen.forEach((x) => { z[x.app.key] = (z[x.app.key] || 0) + 1; }); return z; };
+
+  function erledigtUmschalten(x, zeile) {
+    const erl = erledigtLesen(), id = eintragId(x);
+    const an = erl[id] === undefined;
+    if (an) erl[id] = Date.now(); else delete erl[id];
+    jsonMerken(ERL_K, erl);
+    if (an) vibrieren(12);
+    if (zeile) zeile.classList.toggle('fertig', an);
+    setTimeout(heuteZeigen, an ? 380 : 0);
+  }
+
+  function ringZeichnen(fertig, gesamt) {
+    const r = $('tag-ring'); r.replaceChildren();
+    r.hidden = !gesamt;
+    if (!gesamt) return;
+    const U = 2 * Math.PI * 26, anteil = fertig / gesamt;
+    r.className = 'tagring' + (fertig === gesamt ? ' fertig' : '');
+    r.setAttribute('aria-label', fertig + ' von ' + gesamt + ' erledigt');
+    r.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle class="spur" cx="32" cy="32" r="26"/><circle class="fuell" cx="32" cy="32" r="26" stroke-dasharray="' + U.toFixed(1) + '" stroke-dashoffset="' + U.toFixed(1) + '"/></svg>';
+    r.appendChild(el('b', fertig === gesamt ? '✓' : fertig + '/' + gesamt));
+    requestAnimationFrame(() => requestAnimationFrame(() => { const f = r.querySelector('.fuell'); if (f) f.style.strokeDashoffset = (U * (1 - anteil)).toFixed(1); }));
+  }
+
+  function eintragZeile(x, st, art) {
+    const id = eintragId(x), fertig = st.erl[id] !== undefined;
+    const z = el('div', null, 'eintrag' + (fertig ? ' fertig' : '') + (art !== 'spaeter' && new Date(x.zeit).getTime() < Date.now() ? ' vorbei' : ''));
+    z.style.setProperty('--c', x.app.c || 'var(--akzent)');
+    if (art !== 'spaeter') {
+      const h = el('button', null, 'haken'); h.type = 'button'; h.innerHTML = SYM_HAKEN;
+      h.setAttribute('aria-label', fertig ? 'Als offen markieren' : 'Als erledigt markieren');
+      h.addEventListener('click', () => erledigtUmschalten(x, z));
+      z.appendChild(h);
+    }
+    const text = el('a', null, 'text'); text.href = x.app.url; text.target = '_blank'; text.rel = 'noopener';
+    text.addEventListener('click', () => nutzen(x.app.key));
+    text.appendChild(el('div', x.titel, 'titel-zeile'));
+    text.appendChild(el('div', x.app.name + (x.details ? ' · ' + x.details : ''), 'nebenzeile'));
+    z.appendChild(text);
+    const d = new Date(x.zeit);
+    z.appendChild(el('time', art === 'spaeter' ? d.toLocaleDateString('de-DE', { weekday: 'short' }) + ' ' + uhr(x.zeit) : uhr(x.zeit)));
+    return z;
+  }
+
+  function naechsteKarte(x, st) {
+    const k = el('div', null, 'naechste'); k.style.setProperty('--c', x.app.c || 'var(--akzent)');
+    const et = el('div', null, 'etikett');
+    const bild = el('img'); bild.src = ikon(x.app); bild.alt = ''; et.appendChild(bild);
+    et.appendChild(el('span', 'Als Nächstes · ' + x.app.name));
+    k.appendChild(et);
+    k.appendChild(el('div', x.titel, 'gross'));
+    k.appendChild(el('div', uhr(x.zeit) + ' Uhr · ' + inText(x.zeit) + (x.details ? ' · ' + x.details : ''), 'wann'));
+    const akt = el('div', null, 'aktionen');
+    const ok = el('button', 'Erledigt', 'knopf klein'); ok.type = 'button';
+    ok.addEventListener('click', () => { k.style.opacity = '.5'; erledigtUmschalten(x, null); });
+    const auf = el('a', 'Öffnen', 'knopf zweit klein'); auf.href = x.app.url; auf.target = '_blank'; auf.rel = 'noopener';
+    auf.style.cssText = 'text-align:center;text-decoration:none;display:grid;place-items:center';
+    auf.addEventListener('click', () => nutzen(x.app.key));
+    akt.appendChild(ok); akt.appendChild(auf);
+    k.appendChild(akt);
+    return k;
+  }
+
+  function heuteZeigen() {
+    const liste = $('heute-liste'); liste.replaceChildren();
+    const name = REG ? ((sitzungLesen() || {}).name || '') : C.anzeigename;
+    const h = new Date().getHours();
+    $('gruss').textContent = (h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Guten Tag' : 'Guten Abend') + (name ? ', ' + name : '');
+    const st = heuteStand();
+    const datum = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+    $('heute-sub').textContent = datum + (st.faellig.length ? ' · ' + (st.offen.length ? st.offen.length + ' offen' : 'alles erledigt') : '');
+    ringZeichnen(st.fertig.length, st.faellig.length);
+    const zahl = $('heute-zahl'); zahl.hidden = !st.offen.length; zahl.textContent = st.offen.length;
+    if (st.faellig.length) { const v = jsonLesen(VERL_K, {}); v[tagKey()] = { d: st.fertig.length, t: st.faellig.length }; Object.keys(v).sort().slice(0, -30).forEach((k) => delete v[k]); jsonMerken(VERL_K, v); }
+
+    if (!st.alle.length) {
+      const leer = el('div', null, 'leer');
+      leer.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>';
+      leer.appendChild(el('p', 'Noch nichts für heute ausgewählt oder keine Einträge.'));
+      const b = el('button', 'Heute einrichten', 'knopf zweit klein'); b.type = 'button'; b.addEventListener('click', () => reiter('auswahl'));
+      leer.appendChild(b);
+      liste.appendChild(leer); return;
+    }
+    const abschnitt = (titel, zusatz, art) => {
+      const a = el('div', null, 'abschnitt' + (art ? ' ' + art : ''));
+      a.appendChild(el('h2', titel)); if (zusatz) a.appendChild(el('span', zusatz));
+      liste.appendChild(a);
+    };
+    const zt = (x) => new Date(x.zeit).getTime();
+    const ueber = st.offen.filter((x) => zt(x) < st.t0);
+    const heute = st.offen.filter((x) => zt(x) >= st.t0);
+    const naechste = heute.find((x) => zt(x) >= Date.now() - 15 * 60000) || heute[0] || null;
+    if (naechste) liste.appendChild(naechsteKarte(naechste, st));
+    if (ueber.length) { abschnitt('Überfällig', String(ueber.length), 'warn'); ueber.forEach((x) => liste.appendChild(eintragZeile(x, st))); }
+    const rest = heute.filter((x) => x !== naechste);
+    if (rest.length) { abschnitt('Heute', rest.length + ' weitere'); rest.forEach((x) => liste.appendChild(eintragZeile(x, st))); }
+    if (!st.offen.length && st.fertig.length) {
+      const f = el('div', null, 'leer');
+      f.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>';
+      f.appendChild(el('p', 'Alles erledigt für heute.'));
+      liste.appendChild(f);
+    }
+    if (st.spaeter.length) { abschnitt('Demnächst', st.spaeter.length + ' in 7 Tagen'); st.spaeter.forEach((x) => liste.appendChild(eintragZeile(x, st, 'spaeter'))); }
+    if (st.fertig.length) {
+      const d = el('details', null, 'erledigt');
+      d.appendChild(el('summary', 'Erledigt (' + st.fertig.length + ')'));
+      st.fertig.forEach((x) => d.appendChild(eintragZeile(x, st)));
+      liste.appendChild(d);
+    }
+  }
+
+  /* Zuletzt genutzt: die vier Apps, die du zuletzt geöffnet hast */
+  function zuletztZeigen() {
+    const box = $('zuletzt'); box.replaceChildren();
+    const n = jsonLesen(NUTZ_K, {});
+    const apps = APPS.filter((a) => n[a.key] && !layout.aus.includes(a.key)).sort((x, y) => n[y.key].t - n[x.key].t).slice(0, 4);
+    box.hidden = anordnen || !apps.length;
+    if (box.hidden) return;
+    box.appendChild(el('h2', 'Zuletzt genutzt'));
+    const reihe = el('div', null, 'zuletzt');
+    apps.forEach((a) => {
+      const c = el('a', null, 'chip'); c.href = a.url; c.target = '_blank'; c.rel = 'noopener';
+      const b = el('img'); b.src = ikon(a); b.alt = ''; c.appendChild(b); c.appendChild(el('span', a.name));
+      c.addEventListener('click', () => nutzen(a.key));
+      reihe.appendChild(c);
     });
+    box.appendChild(reihe);
   }
 
   let auswahlNeu = {};
@@ -472,19 +660,22 @@
       const funktionen = (feeds[a.key] && feeds[a.key].daten && feeds[a.key].daten.funktionen) || KATALOG[a.key] || [];
       if (!funktionen.length) return;
       gezeigt++;
-      liste.appendChild(el('h3', a.name));
+      const gruppeBox = el('div', null, 'auswahl-gruppe');
+      const kopf = el('h3'); const bild = el('img'); bild.src = ikon(a); bild.alt = ''; kopf.appendChild(bild); kopf.appendChild(el('span', a.name));
+      gruppeBox.appendChild(kopf);
       funktionen.forEach((f) => {
         const zeile = el('label', null, 'auswahl-zeile');
-        const box = el('input'); box.type = 'checkbox';
+        const box = el('input', null, 'schalter'); box.type = 'checkbox'; box.setAttribute('role', 'switch');
         box.checked = (auswahlNeu[a.key] || []).includes(f);
         box.addEventListener('change', () => {
           const liste2 = new Set(auswahlNeu[a.key] || []);
           box.checked ? liste2.add(f) : liste2.delete(f);
           auswahlNeu[a.key] = [...liste2];
         });
-        zeile.appendChild(box); zeile.appendChild(el('span', f));
-        liste.appendChild(zeile);
+        zeile.appendChild(el('span', f)); zeile.appendChild(box);
+        gruppeBox.appendChild(zeile);
       });
+      liste.appendChild(gruppeBox);
     });
     if (!gezeigt) liste.appendChild(el('p', 'Noch keine Funktionen. Sobald eine App ihre Funktionen in der Gruppe ablegt, erscheinen sie hier.', 'leise'));
   }
@@ -493,10 +684,86 @@
       await speichern('cockpit', { auswahl: auswahlNeu, layouts: alleLayouts });
       auswahl = auswahlNeu;
       meldung('Gespeichert.', 'erfolg');
+      reiter('heute');
     } catch (err) { meldung(err.message, 'fehler'); }
   });
 
-  $('neu-laden').addEventListener('click', () => starten());
+  $('neu-laden').addEventListener('click', () => { vibrieren(8); starten(); });
+
+  /* ---------- Mehr-Menü ---------- */
+  function blattZu() { $('blatt-hg').hidden = true; }
+  $('mehr-knopf').addEventListener('click', () => { $('blatt-hg').hidden = false; });
+  $('blatt-zu').addEventListener('click', blattZu);
+  $('blatt-hg').addEventListener('click', (e) => { if (e.target === $('blatt-hg')) blattZu(); });
+
+  /* ---------- Suche und Befehle ---------- */
+  let sucheErgebnisse = [];
+  function sucheOffen(an) {
+    $('suche-hg').hidden = !an;
+    if (an) { $('suche-text').value = ''; sucheZeichnen(); setTimeout(() => $('suche-text').focus(), 60); }
+  }
+  function appOeffnen(a) { nutzen(a.key); window.open(a.url, '_blank', 'noopener'); }
+  function sucheZeichnen() {
+    const q = $('suche-text').value.trim().toLowerCase();
+    const passt = (t) => !q || String(t || '').toLowerCase().includes(q);
+    const symHaken = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>';
+    const befehle = [
+      { t: 'Aktualisieren', s: 'Daten neu laden', tun: () => starten() },
+      { t: 'Zu Heute', s: 'Deine Übersicht', tun: () => reiter('heute') },
+      { t: 'Alle Apps', s: 'Zum Dashboard', tun: () => reiter('dashboard') },
+      { t: 'Heute einrichten', s: 'Funktionen wählen', tun: () => reiter('auswahl') },
+      { t: 'Apps anordnen', s: 'Reihenfolge und Bereiche', tun: () => { reiter('dashboard'); if (!anordnen) $('anordnen').click(); } }
+    ].filter((b) => passt(b.t) || passt(b.s));
+    const apps = APPS.filter((a) => passt(a.name)).map((a) => ({ t: a.name, s: 'App öffnen', bild: ikon(a), tun: () => appOeffnen(a) }));
+    const eintraege = q ? heuteEintraege().filter((x) => passt(x.titel) || passt(x.details)).slice(0, 6).map((x) => ({ t: x.titel, s: x.app.name + ' · ' + zeitText(x.zeit), bild: ikon(x.app), tun: () => appOeffnen(x.app) })) : [];
+    sucheErgebnisse = [].concat(eintraege, apps, befehle);
+    const l = $('suche-liste'); l.replaceChildren();
+    const gruppe2 = (titel, arr, sym) => {
+      if (!arr.length) return;
+      l.appendChild(el('h2', titel));
+      arr.forEach((r) => {
+        const b = el('button', null, 'treffer' + (sucheErgebnisse[0] === r ? ' erster' : '')); b.type = 'button';
+        if (r.bild) { const im = el('img'); im.src = r.bild; im.alt = ''; b.appendChild(im); } else { const sy = el('span', null, 'sym'); sy.innerHTML = sym; b.appendChild(sy); }
+        const tx = el('span'); tx.appendChild(document.createTextNode(r.t)); tx.appendChild(el('small', r.s)); b.appendChild(tx);
+        b.addEventListener('click', () => { sucheOffen(false); r.tun(); });
+        l.appendChild(b);
+      });
+    };
+    gruppe2('Einträge', eintraege); gruppe2('Apps', apps); gruppe2('Befehle', befehle, symHaken);
+    if (!sucheErgebnisse.length) l.appendChild(el('p', 'Nichts gefunden.', 'leise'));
+  }
+  $('suche-knopf').addEventListener('click', () => sucheOffen(true));
+  $('suche-zu').addEventListener('click', () => sucheOffen(false));
+  $('suche-hg').addEventListener('click', (e) => { if (e.target === $('suche-hg')) sucheOffen(false); });
+  $('suche-text').addEventListener('input', sucheZeichnen);
+  $('suche-text').addEventListener('keydown', (e) => { if (e.key === 'Enter' && sucheErgebnisse[0]) { e.preventDefault(); const r = sucheErgebnisse[0]; sucheOffen(false); r.tun(); } if (e.key === 'Escape') sucheOffen(false); });
+  document.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !$('app').hidden) { e.preventDefault(); sucheOffen($('suche-hg').hidden); } });
+
+  /* ---------- Ziehen zum Aktualisieren und stilles Nachladen ---------- */
+  (function () {
+    const z = $('zieh'); let y0 = null, zug = 0;
+    const frei = () => !$('app').hidden && $('blatt-hg').hidden && $('suche-hg').hidden && window.scrollY <= 0;
+    document.addEventListener('touchstart', (e) => { y0 = frei() ? e.touches[0].clientY : null; zug = 0; }, { passive: true });
+    document.addEventListener('touchmove', (e) => {
+      if (y0 === null) return;
+      zug = e.touches[0].clientY - y0;
+      if (zug > 8) { z.style.opacity = Math.min(1, zug / 80); z.style.transform = 'translateY(' + Math.min(zug / 2, 46) + 'px)'; }
+    }, { passive: true });
+    document.addEventListener('touchend', () => {
+      if (y0 !== null && zug > 90) {
+        z.classList.add('laeuft'); vibrieren(8);
+        Promise.resolve(starten()).finally(() => { z.classList.remove('laeuft'); z.style.opacity = ''; z.style.transform = ''; });
+      } else { z.style.opacity = ''; z.style.transform = ''; }
+      y0 = null;
+    });
+  })();
+  // Alle 5 Minuten leise nachladen, solange die App offen und sichtbar ist
+  async function stillNachladen() {
+    if (document.hidden || $('app').hidden || !gruppe || Date.now() - letzteLadung < 120000) return;
+    try { await alleLaden(); kachelnZeigen(); if (aktuell === 'heute') heuteZeigen(); } catch (e) { /* ohne Netz: alter Stand bleibt */ }
+  }
+  setInterval(stillNachladen, 300000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { stillNachladen(); if (aktuell === 'heute' && !$('app').hidden) heuteZeigen(); } });
 
   /* ---------- Start ---------- */
   /* Sichtbarkeit (von Jarvis gesetzt, Tabelle app_sichtbarkeit): welche Apps diese Fassung zeigt.
@@ -558,7 +825,9 @@
     }
   }
 
+  let erstStart = true;
   async function starten() {
+    if (erstStart) schnellstart();
     await sichtbarkeitAnwenden();
     if (OHNE_KONTO) {
       // Gast-Cockpit: Gruppencode aus dem Link (?code=…), sonst nur der Beitritt-Schirm
@@ -586,7 +855,8 @@
     try {
       await alleLaden();
       kachelnZeigen();
-      reiter('heute');
+      reiter(erstStart ? 'heute' : aktuell);
+      erstStart = false;
     } catch (err) { meldung(err.message, 'fehler'); stand('Offline'); }
   }
   gruppe = gruppeLesen();
