@@ -248,3 +248,8 @@ body[data-look="hell"][data-farben="partner"] {
 }
 .fokus-hinweis { text-align: center; margin: 14px 8px 0; }
 body[data-look="hell"] .naechste .etikett { color: color-mix(in srgb, var(--c) 55%, var(--text)); }
+
+/* ---------- Runde 4: Abschluss-Konfetti ---------- */
+.konfetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 60; }
+.konfetti i { position: absolute; top: -14px; width: 8px; height: 14px; border-radius: 2px; opacity: 0; animation: konf 2.2s cubic-bezier(.3,.6,.4,1) forwards; }
+@keyframes konf { 0% { opacity: 1; transform: translate(0,0) rotate(0); } 100% { opacity: 0; transform: translate(var(--dx), 100vh) rotate(var(--dr)); } }

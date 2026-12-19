@@ -2,6 +2,10 @@
 
 Ein Code, zwei Fassungen (`config.js`: `farben: 'partner'` = Lou/Tinkerbell, `farben: 'user'` = User-Cockpit). Live: Lou = Repo `cockpit-tinkerbell`, User = Repo `cockpit-gast`. Beim Veröffentlichen alle Dateien außer `config.js` und `README.md` in beide Repos.
 
+## Stand 19.12.2026, Runde 4 (cockpit-v18)
+- Abschluss-Moment: wenn alles Fällige erledigt ist, einmal pro Tag kurzes Konfetti, Vibration und Hinweis. Mit „Bewegung reduzieren“ nur der Hinweis. Warum: Erledigen soll sich nach etwas anfühlen. Offen: nur am Mac mit Mock geprüft.
+- Entscheidungen: Haken und Serie bleiben nur auf dem Gerät (kein Abgleich über die Datenbank, damit nichts Persönliches ins Backend wandert). Statusleiste im installierten Symbol bleibt dunkel (manifest ist fest).
+
 ## Stand 19.12.2026, Runde 3 (cockpit-v17)
 - Idee 1, Serie: im Untertitel „Serie: 3 Tage“, wenn an mehreren Tagen in Folge alles Fällige erledigt war. Warum: kleine Belohnung, kein Druck, erscheint erst ab zwei Tagen.
 - Idee 2, Fokus-Modus (Mehr): nur der nächste Eintrag, der Rest wartet. Warum: bei vielen Einträgen ist eine Liste Stress.

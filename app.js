@@ -634,6 +634,19 @@
   }
 
   /* Serie: Tage in Folge, an denen alles Fällige erledigt war (heute zählt, sobald es stimmt) */
+  /* Abschluss: kurzes Konfetti, einmal pro Tag, nur wenn die Bewegung erlaubt ist */
+  function feiern() {
+    vibrieren([30, 60, 30]);
+    toast('Alles geschafft für heute.');
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const box = el('div', null, 'konfetti'); box.setAttribute('aria-hidden', 'true');
+    const farben = ['var(--akzent)', 'var(--akzent2)', 'var(--gut)', 'var(--warn)'];
+    for (let i = 0; i < 28; i++) {
+      const p = el('i'); p.style.cssText = 'left:' + Math.round(Math.random() * 100) + '%;background:' + farben[i % 4] + ';animation-delay:' + (Math.random() * 0.5).toFixed(2) + 's;--dx:' + Math.round(Math.random() * 120 - 60) + 'px;--dr:' + Math.round(Math.random() * 720 - 360) + 'deg';
+      box.appendChild(p);
+    }
+    document.body.appendChild(box); setTimeout(() => box.remove(), 2600);
+  }
   function serieTage(st) {
     const v = jsonLesen(VERL_K, {}); let n = 0;
     const heuteOk = st.faellig.length && !st.offen.length;
@@ -667,6 +680,7 @@
     const serie = serieTage(st);
     $('heute-sub').textContent = datum + (st.faellig.length ? ' · ' + (st.offen.length ? st.offen.length + ' offen' : 'alles erledigt') : '') + (serie > 1 ? ' · Serie: ' + serie + ' Tage' : '');
     ringZeichnen(st.fertig.length, st.faellig.length);
+    if (st.faellig.length && !st.offen.length && wochenTag === 0 && jsonLesen('cockpit.feier', '') !== tagKey()) { jsonMerken('cockpit.feier', tagKey()); feiern(); }
     wocheZeichnen(st);
     if (wochenTag > 0) { tagListe(st); return; }
     const zahl = $('heute-zahl'); zahl.hidden = !st.offen.length; zahl.textContent = st.offen.length;
