@@ -232,3 +232,19 @@ details.erledigt summary { cursor: pointer; color: var(--leise); font-size: 13px
 body[data-zeit="morgen"] { --glow: color-mix(in srgb, var(--akzent) 22%, transparent); }
 body[data-zeit="abend"] { --glow: color-mix(in srgb, var(--akzent2) 26%, transparent); }
 body[data-zeit="nacht"] { --glow: color-mix(in srgb, var(--akzent) 8%, transparent); }
+
+/* ---------- Runde 3 (19. Dezember 2026): heller Look, Fokus ---------- */
+body[data-look="hell"] {
+  --bg: #eef4fb; --flaeche: #ffffff; --flaeche2: #e6eef8; --linie: #c9d7e8;
+  --text: #0c1a2e; --leise: #4a6283; --akzent: #0b66ad; --akzent2: #1a6fc4; --auf-akzent: #ffffff;
+  --gut: #12704a; --warn: #8a5600; --schlecht: #b01f1f; --glow: #bcd8f666;
+  --kopf-bg: #eef4fbe6; --tabs-bg: #ffffffee; --schatten: #0002; color-scheme: light;
+}
+body[data-look="hell"][data-farben="partner"] {
+  --bg: #F6EDE0; --flaeche: #FFFAF2; --flaeche2: #EFE1CD; --linie: rgba(120,84,40,.25);
+  --text: #2A1D14; --leise: #7a6248; --akzent: #A9650A; --akzent2: #C2570A; --auf-akzent: #ffffff;
+  --gut: #4f7a2a; --warn: #8a5600; --schlecht: #a8452b; --glow: rgba(217,165,40,.22);
+  --kopf-bg: #F6EDE0ea; --tabs-bg: #FFFAF2f4;
+}
+.fokus-hinweis { text-align: center; margin: 14px 8px 0; }
+body[data-look="hell"] .naechste .etikett { color: color-mix(in srgb, var(--c) 55%, var(--text)); }

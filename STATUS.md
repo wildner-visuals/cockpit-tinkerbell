@@ -2,6 +2,12 @@
 
 Ein Code, zwei Fassungen (`config.js`: `farben: 'partner'` = Lou/Tinkerbell, `farben: 'user'` = User-Cockpit). Live: Lou = Repo `cockpit-tinkerbell`, User = Repo `cockpit-gast`. Beim Veröffentlichen alle Dateien außer `config.js` und `README.md` in beide Repos.
 
+## Stand 19.12.2026, Runde 3 (cockpit-v17)
+- Idee 1, Serie: im Untertitel „Serie: 3 Tage“, wenn an mehreren Tagen in Folge alles Fällige erledigt war. Warum: kleine Belohnung, kein Druck, erscheint erst ab zwei Tagen.
+- Idee 2, Fokus-Modus (Mehr): nur der nächste Eintrag, der Rest wartet. Warum: bei vielen Einträgen ist eine Liste Stress.
+- Idee 3, Look-Wahl (Mehr): Automatisch, Hell, Dunkel; theme-color der Statusleiste passt sich an. Warum: tagsüber im Hellen ist Dunkel schwer lesbar.
+- Geprüft: Syntax und Vorschau am Mac. Nicht geprüft: iPhone, echte Daten. Offen: Statusleisten-Farbe im installierten App-Symbol (manifest) bleibt dunkel.
+
 ## Stand 19.12.2026, Runde 2 (cockpit-v16)
 - Übersichtlicher: Statt der langen Liste „Demnächst“ gibt es oben einen Wochenstreifen (sieben Tage, Punkte = Einträge, grün = erledigt). Antippen zeigt nur diesen Tag, „Zurück zu heute“ kehrt um. Warum: Die Liste wurde mit vielen Terminen lang und schob „Heute“ nach unten.
 - Idee 1, Wochenstreifen (siehe oben).

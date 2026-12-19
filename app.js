@@ -633,6 +633,30 @@
     liste.appendChild(z);
   }
 
+  /* Serie: Tage in Folge, an denen alles Fällige erledigt war (heute zählt, sobald es stimmt) */
+  function serieTage(st) {
+    const v = jsonLesen(VERL_K, {}); let n = 0;
+    const heuteOk = st.faellig.length && !st.offen.length;
+    for (let i = heuteOk ? 0 : 1; i < 30; i++) {
+      const d = new Date(); d.setDate(d.getDate() - i);
+      const e = v[tagKey(d)];
+      if (e && e.t > 0 && e.d >= e.t) n++; else break;
+    }
+    return n;
+  }
+  /* Look: Automatisch, Hell, Dunkel; Fokus: nur ein Eintrag */
+  const LOOK_K = 'cockpit.look', FOKUS_K = 'cockpit.fokus', LOOKS = ['auto', 'hell', 'dunkel'], LOOK_NAME = { auto: 'Automatisch', hell: 'Hell', dunkel: 'Dunkel' };
+  const fokusAn = () => jsonLesen(FOKUS_K, false) === true;
+  function lookSetzen(l, merken) {
+    if (!LOOKS.includes(l)) l = 'auto';
+    const hell = l === 'hell' || (l === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches);
+    document.body.dataset.look = hell ? 'hell' : 'dunkel';
+    const lou = document.body.dataset.farben === 'partner';
+    const m = document.querySelector('meta[name="theme-color"]');
+    if (m) m.content = hell ? (lou ? '#F6EDE0' : '#eef4fb') : (lou ? '#1E1510' : '#060b16');
+    const t = $('look-text'); if (t) t.textContent = 'Look: ' + LOOK_NAME[l];
+    if (merken) jsonMerken(LOOK_K, l);
+  }
   function heuteZeigen() {
     const liste = $('heute-liste'); liste.replaceChildren();
     const name = REG ? ((sitzungLesen() || {}).name || '') : C.anzeigename;
@@ -640,7 +664,8 @@
     $('gruss').textContent = (h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Guten Tag' : 'Guten Abend') + (name ? ', ' + name : '');
     const st = heuteStand();
     const datum = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
-    $('heute-sub').textContent = datum + (st.faellig.length ? ' · ' + (st.offen.length ? st.offen.length + ' offen' : 'alles erledigt') : '');
+    const serie = serieTage(st);
+    $('heute-sub').textContent = datum + (st.faellig.length ? ' · ' + (st.offen.length ? st.offen.length + ' offen' : 'alles erledigt') : '') + (serie > 1 ? ' · Serie: ' + serie + ' Tage' : '');
     ringZeichnen(st.fertig.length, st.faellig.length);
     wocheZeichnen(st);
     if (wochenTag > 0) { tagListe(st); return; }
@@ -665,6 +690,11 @@
     const heute = st.offen.filter((x) => zt(x) >= st.t0);
     const naechste = heute.find((x) => zt(x) >= Date.now() - 15 * 60000) || heute[0] || null;
     if (naechste) liste.appendChild(naechsteKarte(naechste, st));
+    if (fokusAn() && naechste) {
+      const mehr = st.offen.length - 1;
+      if (mehr > 0) liste.appendChild(el('p', mehr + (mehr === 1 ? ' weiterer Eintrag wartet' : ' weitere Einträge warten') + '. Im Fokus-Modus siehst du nur einen.', 'leise klein fokus-hinweis'));
+      return;
+    }
     if (ueber.length) { abschnitt('Überfällig', String(ueber.length), 'warn'); ueber.forEach((x) => liste.appendChild(eintragZeile(x, st))); }
     const rest = heute.filter((x) => x !== naechste);
     if (rest.length) { abschnitt('Heute', rest.length + ' weitere'); rest.forEach((x) => liste.appendChild(eintragZeile(x, st))); }
@@ -770,6 +800,12 @@
     pauseZeit = setTimeout(() => schritt(0), 1800);
   }
   $('pause-start').addEventListener('click', pauseStart);
+  lookSetzen(jsonLesen(LOOK_K, 'auto'));
+  if (window.matchMedia) matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => lookSetzen(jsonLesen(LOOK_K, 'auto')));
+  $('look-wahl').addEventListener('click', () => lookSetzen(LOOKS[(LOOKS.indexOf(jsonLesen(LOOK_K, 'auto')) + 1) % 3], true));
+  const fokusText = () => { $('fokus-text').textContent = 'Fokus: ' + (fokusAn() ? 'An' : 'Aus'); };
+  fokusText();
+  $('fokus-wahl').addEventListener('click', () => { jsonMerken(FOKUS_K, !fokusAn()); fokusText(); heuteZeigen(); toast(fokusAn() ? 'Fokus an: nur ein Eintrag' : 'Fokus aus'); });
   $('pause-zu').addEventListener('click', pauseEnde);
 
   /* ---------- Heute teilen ---------- */
