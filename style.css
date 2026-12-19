@@ -253,3 +253,39 @@ body[data-look="hell"] .naechste .etikett { color: color-mix(in srgb, var(--c) 5
 .konfetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 60; }
 .konfetti i { position: absolute; top: -14px; width: 8px; height: 14px; border-radius: 2px; opacity: 0; animation: konf 2.2s cubic-bezier(.3,.6,.4,1) forwards; }
 @keyframes konf { 0% { opacity: 1; transform: translate(0,0) rotate(0); } 100% { opacity: 0; transform: translate(var(--dx), 100vh) rotate(var(--dr)); } }
+
+/* ---------- Atempause fest bei Heute, schöner animiert (19.12.2026) ---------- */
+.pause-karte { display: flex; align-items: center; gap: 14px; width: 100%; margin: 0 0 12px; padding: 12px 16px 12px 12px; border-radius: 20px; border: 1px solid color-mix(in srgb, var(--akzent) 40%, var(--linie)); background: linear-gradient(120deg, color-mix(in srgb, var(--akzent) 14%, var(--flaeche)), var(--flaeche)); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: transform .12s; }
+.pause-karte:active { transform: scale(.98); }
+.pk-orb { position: relative; flex: none; width: 52px; height: 52px; display: grid; place-items: center; }
+.pk-orb b { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--akzent) 70%, white), var(--akzent) 55%, var(--akzent2)); box-shadow: 0 0 18px color-mix(in srgb, var(--akzent) 55%, transparent); animation: pk-atmen 10s ease-in-out infinite; }
+.pk-orb i { position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--akzent) 45%, transparent); animation: pk-welle 10s ease-out infinite; }
+.pk-orb i + i { animation-delay: 3.3s; }
+.pk-text { display: flex; flex-direction: column; flex: 1; min-width: 0; gap: 2px; }
+.pk-text strong { font-size: 17px; }
+[data-farben="partner"] .pk-text strong { font-family: "Fraunces", Georgia, serif; }
+.pk-text small { color: var(--leise); font-size: 13px; }
+.pk-los { flex: none; padding: 8px 16px; border-radius: 999px; font-weight: 700; font-size: 14px; background: var(--akzent); color: var(--auf-akzent); }
+@keyframes pk-atmen { 0%, 100% { transform: scale(.7); } 40% { transform: scale(1); } 60% { transform: scale(1); } }
+@keyframes pk-welle { 0% { transform: scale(.55); opacity: .9; } 70%, 100% { transform: scale(1.15); opacity: 0; } }
+
+.pause-hg { background: radial-gradient(800px 600px at 50% 38%, color-mix(in srgb, var(--akzent) 22%, transparent), transparent 70%), radial-gradient(500px 400px at 20% 90%, color-mix(in srgb, var(--akzent2) 14%, transparent), transparent 70%), var(--bg); }
+.pause-kreis { width: 260px; height: 260px; }
+.pause-kreis::before, .pause-kreis::after { display: none; }
+.pause-ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.pause-ring circle { fill: none; stroke-width: 2.5; }
+.pause-ring .spur { stroke: color-mix(in srgb, var(--akzent) 20%, transparent); }
+.pause-ring .fort { stroke: var(--akzent); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+.pause-kreis.laeuft .fort { stroke-dashoffset: 0; transition: stroke-dashoffset 60s linear; }
+.pause-kreis .halo { position: absolute; width: 150px; height: 150px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--akzent) 50%, transparent); background: radial-gradient(circle, color-mix(in srgb, var(--akzent) 10%, transparent), transparent 70%); opacity: 0; transform: scale(.55); }
+.pause-kreis.ein .halo { animation: halo-aus 4s ease-out forwards; }
+.pause-kreis.aus .halo { animation: halo-ein 6s ease-in forwards; }
+.pause-kreis.ein .h2, .pause-kreis.aus .h2 { animation-delay: .35s; }
+.pause-kreis.ein .h3, .pause-kreis.aus .h3 { animation-delay: .7s; }
+.pause-kreis.halten .halo { opacity: .35; transform: scale(1.45); }
+.pause-kreis.halten span { animation: glimmen 2s ease-in-out; }
+.pause-kreis span { position: relative; width: 150px; height: 150px; }
+@keyframes halo-aus { 0% { opacity: .7; transform: scale(.6); } 100% { opacity: 0; transform: scale(1.7); } }
+@keyframes halo-ein { 0% { opacity: 0; transform: scale(1.7); } 40% { opacity: .5; } 100% { opacity: 0; transform: scale(.6); } }
+@keyframes glimmen { 50% { box-shadow: 0 0 95px color-mix(in srgb, var(--akzent) 70%, transparent); } }
+.pause-text { transition: opacity .4s; font-size: 28px; }

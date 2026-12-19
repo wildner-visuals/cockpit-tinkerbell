@@ -2,6 +2,9 @@
 
 Ein Code, zwei Fassungen (`config.js`: `farben: 'partner'` = Lou/Tinkerbell, `farben: 'user'` = User-Cockpit). Live: Lou = Repo `cockpit-tinkerbell`, User = Repo `cockpit-gast`. Beim Veröffentlichen alle Dateien außer `config.js` und `README.md` in beide Repos.
 
+## Stand 19.12.2026, Runde 5 (cockpit-v19)
+- Atempause fest oben bei Heute: Karte mit atmendem Kreis und Start-Knopf (auch im Mehr-Menü und in der Suche). Vollbild schöner: Fortschrittsring über die ganze Minute, Wellen beim Ein- und Ausatmen, Leuchten beim Halten, Schein im Hintergrund. Mit „Bewegung reduzieren“ keine Animation. Warum: Julius wollte die Pause immer sichtbar bei Heute statt im Menü versteckt. Offen: nur am Mac geprüft, nicht auf dem iPhone/iPad. Gilt auch im Gast-Cockpit (ein Code), weil keine eigene Trennung gewünscht war.
+
 ## Stand 19.12.2026, Runde 4 (cockpit-v18)
 - Abschluss-Moment: wenn alles Fällige erledigt ist, einmal pro Tag kurzes Konfetti, Vibration und Hinweis. Mit „Bewegung reduzieren“ nur der Hinweis. Warum: Erledigen soll sich nach etwas anfühlen. Offen: nur am Mac mit Mock geprüft.
 - Entscheidungen: Haken und Serie bleiben nur auf dem Gerät (kein Abgleich über die Datenbank, damit nichts Persönliches ins Backend wandert). Statusleiste im installierten Symbol bleibt dunkel (manifest ist fest).

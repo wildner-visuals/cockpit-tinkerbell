@@ -795,6 +795,7 @@
     clearTimeout(pauseZeit); pauseZeit = null;
     $('pause-hg').hidden = true; $('pause-kreis').className = 'pause-kreis';
   }
+  $('pause-karte').addEventListener('click', () => pauseStart());
   function pauseStart() {
     blattZu(); $('suche-hg').hidden = true;
     const kreis = $('pause-kreis'), text = $('pause-text'), rest = $('pause-rest');
@@ -804,14 +805,14 @@
     const schritt = (i) => {
       if (runde >= 5) { kreis.className = 'pause-kreis'; text.textContent = 'Gut gemacht.'; rest.textContent = ''; pauseZeit = setTimeout(pauseEnde, 2500); return; }
       const p = phasen[i];
-      kreis.className = 'pause-kreis ' + p[0]; text.textContent = p[1];
+      kreis.className = 'pause-kreis laeuft ' + p[0]; text.textContent = p[1];
       rest.textContent = 'Runde ' + (runde + 1) + ' von 5';
       if (i === 0) vibrieren(10);
       if (i === 2) runde++;
       pauseZeit = setTimeout(() => schritt((i + 1) % 3), p[2]);
     };
     kreis.className = 'pause-kreis'; text.textContent = 'Setz dich bequem hin'; rest.textContent = '';
-    pauseZeit = setTimeout(() => schritt(0), 1800);
+    pauseZeit = setTimeout(() => { kreis.classList.add('laeuft'); schritt(0); }, 1800);
   }
   $('pause-start').addEventListener('click', pauseStart);
   lookSetzen(jsonLesen(LOOK_K, 'auto'));

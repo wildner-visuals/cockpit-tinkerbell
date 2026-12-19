@@ -102,6 +102,11 @@
         </div>
         <div class="tagring" id="tag-ring" role="img" aria-label="Fortschritt heute"></div>
       </div>
+      <button type="button" class="pause-karte" id="pause-karte" aria-label="Atempause, eine Minute ruhig atmen">
+        <span class="pk-orb" aria-hidden="true"><i></i><i></i><b></b></span>
+        <span class="pk-text"><strong>Atempause</strong><small>Eine Minute ruhig atmen</small></span>
+        <span class="pk-los">Start</span>
+      </button>
       <div id="wochen-streifen" class="woche" role="group" aria-label="Sieben Tage ab heute"></div>
       <div id="heute-liste"></div>
     </section>
@@ -161,7 +166,11 @@
   <!-- Atempause -->
   <div id="pause-hg" class="pause-hg" role="dialog" aria-modal="true" aria-label="Atempause" hidden>
     <button type="button" class="icon pause-zu" id="pause-zu" aria-label="Schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <div class="pause-kreis" id="pause-kreis" aria-hidden="true"><span></span></div>
+    <div class="pause-kreis" id="pause-kreis" aria-hidden="true">
+      <svg class="pause-ring" viewBox="0 0 240 240"><circle class="spur" cx="120" cy="120" r="112"/><circle class="fort" id="pause-fort" cx="120" cy="120" r="112" pathLength="100"/></svg>
+      <i class="halo h1"></i><i class="halo h2"></i><i class="halo h3"></i>
+      <span></span>
+    </div>
     <p class="pause-text" id="pause-text" aria-live="polite"></p>
     <p class="leise" id="pause-rest"></p>
   </div>
