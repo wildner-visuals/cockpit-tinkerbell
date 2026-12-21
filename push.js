@@ -6,7 +6,7 @@
   const ANFRAGE = '1';
   // Name kommt vom eigenen <script src="push.js" data-app="...">-Tag, nicht von anderen Skripten der Seite
   const script = document.currentScript || document.querySelector('script[src$="push.js"]');
-  const APP = script ? (script.dataset.app || '') : '';
+  const APP = window.PUSH_APP || (script ? (script.dataset.app || '') : '');  // PUSH_APP: eigene Fassung aus config.js
   const MERKER = 'push.v6.aktiv.' + APP;
   const RESET = 'push.reset.v6.' + APP;
   const HINWEIS = 'push.hinweis.v7.' + APP;
