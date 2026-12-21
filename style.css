@@ -299,3 +299,7 @@ button:active:not(:disabled) { scale: .97; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 @media (hover: hover) { button:hover:not(:disabled) { filter: brightness(1.07); } }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+
+/* Sortier-Auswahl über den App-Kacheln (16px, sonst zoomt iOS beim Antippen) */
+.sortierung { font: inherit; font-size: 16px; width: auto; min-height: 44px; padding: 0 8px; border-radius: 10px; border: 1px solid var(--linie); background: var(--flaeche); color: var(--text); cursor: pointer; }
+.kopf-rechts { display: inline-flex; align-items: center; gap: 8px; }

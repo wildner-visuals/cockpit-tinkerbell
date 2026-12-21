@@ -364,12 +364,27 @@
     alleLayouts[C.anzeigename] = layout;
     try { await speichern('cockpit', { auswahl, layouts: alleLayouts }); } catch (err) { meldung(err.message, 'fehler'); }
   }
+  // Anzeige-Reihenfolge (pro Gerät): hand, oft, az, za. layout.reihe bleibt die eigene Reihenfolge.
+  const SORT_K = 'cockpit.sortierung';
+  function anzeigeReihe() {
+    const s = jsonLesen(SORT_K, 'hand'), n = jsonLesen(NUTZ_K, {}), r = [...layout.reihe];
+    const name = (k) => appVon(k).name, oft = (k) => (n[k] || {}).n || 0;
+    if (s === 'az') r.sort((a, b) => name(a).localeCompare(name(b), 'de'));
+    if (s === 'za') r.sort((a, b) => name(b).localeCompare(name(a), 'de'));
+    if (s === 'oft') r.sort((a, b) => oft(b) - oft(a));   // Gleichstand: eigene Reihenfolge
+    return r;
+  }
+  function sortSetzen(s) { jsonMerken(SORT_K, s); $('sortierung').value = s; }
+  $('sortierung').value = jsonLesen(SORT_K, 'hand');
+  $('sortierung').addEventListener('change', (e) => { sortSetzen(e.target.value); kachelnZeigen(); });
   // Mit dem Finger ziehen (Griff „⠿ Ziehen“). Bleibt im eigenen Bereich.
   function ziehen(e, key) {
     e.preventDefault();
     const griff = e.currentTarget, karte = griff.closest('.kachel');
     griff.setPointerCapture(e.pointerId);
     karte.classList.add('zieht');
+    const stand = () => [...document.querySelectorAll('#kacheln .kachel[data-key]')].map((x) => x.dataset.key);
+    const vorher = stand().join();
     const bewegen = (ev) => {
       const unter = document.elementFromPoint(ev.clientX, ev.clientY);
       const ziel = unter && unter.closest && unter.closest('.kachel[data-key]');
@@ -383,7 +398,9 @@
       griff.removeEventListener('pointerup', ende);
       griff.removeEventListener('pointercancel', ende);
       karte.classList.remove('zieht');
-      const ordnung = [...document.querySelectorAll('#kacheln .kachel[data-key]')].map((x) => x.dataset.key);
+      const ordnung = stand();
+      if (ordnung.join() === vorher) return;
+      sortSetzen('hand');
       layout.reihe = [...ordnung, ...layout.reihe.filter((k) => !ordnung.includes(k))];
       layoutSpeichern();
     };
@@ -394,9 +411,11 @@
 
   function verschieben(key, richtung) {
     // Tauscht innerhalb des eigenen Bereichs mit dem Nachbarn
-    const gleich = layout.reihe.filter((k) => bereichVon(k) === bereichVon(key) && !layout.aus.includes(k));
+    const reihe = anzeigeReihe();
+    const gleich = reihe.filter((k) => bereichVon(k) === bereichVon(key) && !layout.aus.includes(k));
     const i = gleich.indexOf(key), j = gleich[i + richtung];
     if (j === undefined) return;
+    layout.reihe = reihe; sortSetzen('hand');
     const a = layout.reihe.indexOf(key), b = layout.reihe.indexOf(j);
     [layout.reihe[a], layout.reihe[b]] = [layout.reihe[b], layout.reihe[a]];
     layoutSpeichern(); kachelnZeigen();
@@ -477,7 +496,7 @@
       k.appendChild(box);
     };
 
-    const sichtbar = layout.reihe.filter((key) => !layout.aus.includes(key));
+    const sichtbar = anzeigeReihe().filter((key) => !layout.aus.includes(key));
     layout.bereiche.forEach((b) => abschnitt(b.name, sichtbar.filter((key) => bereichVon(key) === b.id), b.id));
     abschnitt(layout.bereiche.length ? 'Ohne Bereich' : 'Alle Apps', sichtbar.filter((key) => !bereichVon(key)), null);
 

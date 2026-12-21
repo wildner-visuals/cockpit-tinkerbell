@@ -2,6 +2,9 @@
 
 Ein Code, zwei Fassungen (`config.js`: `farben: 'partner'` = Lou/Tinkerbell, `farben: 'user'` = User-Cockpit). Live: Lou = Repo `cockpit-tinkerbell`, User = Repo `cockpit-gast`. Beim Veröffentlichen alle Dateien außer `config.js` und `README.md` in beide Repos.
 
+## Stand 22.12.2026: Apps sortieren (cockpit-v22)
+- Auf der Apps-Seite neben „Anordnen“: Manuell, Meist genutzt, A–Z, Z–A (innerhalb jedes Bereichs). Warum: bei vielen Apps nicht alles von Hand ordnen. Ziehen oder Pfeile in einer Sortierung übernehmen sie als neue eigene Reihenfolge. Je Gerät. Offen: nur mit Schein-Konto am Mac geprüft. Das Cockpit hat keine Umschaltung groß/klein (nur Jarvis).
+
 ## Stand 19.12.2026, Runde 5 (cockpit-v19)
 - Atempause fest oben bei Heute: Karte mit atmendem Kreis und Start-Knopf (auch im Mehr-Menü und in der Suche). Vollbild schöner: Fortschrittsring über die ganze Minute, Wellen beim Ein- und Ausatmen, Leuchten beim Halten, Schein im Hintergrund. Mit „Bewegung reduzieren“ keine Animation. Warum: Julius wollte die Pause immer sichtbar bei Heute statt im Menü versteckt. Offen: nur am Mac geprüft, nicht auf dem iPhone/iPad. Gilt auch im Gast-Cockpit (ein Code), weil keine eigene Trennung gewünscht war.
 
