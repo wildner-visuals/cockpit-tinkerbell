@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cockpit Vorschau (Entwurf, Boho-Holz)</title>
+<style>
+  /* Werte aus design-brief-boho.md. Hex-Werte sind Vorschläge, noch nicht gegen Designquellen geprüft. */
+  :root {
+    --seite: #1E1510;
+    --karte: #2E2016;
+    --vertiefung: #3D2B1E;
+    --eiche: #B18A56;
+    --nussbaum: #3A2414;
+    --text: #F2E6D8;
+    --leise: #B9A58A;
+    --bernstein: #D9A528;
+    --bernstein-hover: #D96C06;
+    --terrakotta: #C16542;
+    --linie: rgba(177,138,86,0.3);
+    --schatten: 0 2px 8px rgba(75,43,24,0.12);
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--seite); color: var(--text);
+    font-family: "Inter", "Helvetica Neue", Arial, sans-serif; font-size: 16px; line-height: 1.45;
+  }
+  .rahmen { max-width: 430px; margin: 0 auto; min-height: 100vh; padding: 20px 16px 110px; }
+  .hinweis {
+    background: var(--vertiefung); color: var(--text); border-radius: var(--radius);
+    padding: 10px 12px; font-size: 13px; margin-bottom: 16px;
+  }
+  h1 { font-family: "Fraunces", "Georgia", serif; font-size: 28px; margin: 6px 0 2px; font-weight: 600; color: var(--text); }
+  .gruss { color: var(--leise); font-size: 14px; margin: 0 0 18px; }
+  /* Holzoptik nur für die Kopfkarte */
+  .holz {
+    background-color: #E2BF8C;
+    background-image:
+      repeating-linear-gradient(92deg, rgba(75,43,24,0.22) 0 1px, transparent 1px 7px),
+      repeating-linear-gradient(88deg, rgba(255,246,228,0.30) 0 2px, transparent 2px 19px),
+      linear-gradient(180deg, #FBF0DC, #D2AC74);
+    color: var(--nussbaum); border-radius: var(--radius);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,246,228,0.35);
+    padding: 16px; margin-bottom: 14px;
+  }
+  .holz h2 { color: var(--nussbaum); }
+  .karte {
+    background: var(--karte); border: 1px solid var(--linie); border-radius: var(--radius);
+    box-shadow: var(--schatten); padding: 16px; margin-bottom: 12px;
+  }
+  .karte h2 { font-family: "Fraunces", "Georgia", serif; font-size: 17px; margin: 0 0 8px; color: var(--text); font-weight: 600; }
+  .karte p { margin: 0; color: var(--leise); font-size: 14px; }
+  .kacheln { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .kachel {
+    background: var(--vertiefung); border: 1px solid var(--linie); border-radius: var(--radius);
+    padding: 16px 12px; min-height: 96px; box-shadow: var(--schatten);
+  }
+  .kachel b { display: block; margin-bottom: 4px; color: var(--text); }
+  .kachel span { color: var(--leise); font-size: 13px; }
+  .zeile {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 0; border-bottom: 1px solid var(--linie); font-size: 15px;
+  }
+  .zeile:last-child { border-bottom: 0; }
+  .schalter {
+    width: 46px; height: 28px; border-radius: 999px; background: var(--vertiefung);
+    position: relative; flex: none; border: 1px solid var(--linie);
+  }
+  .schalter::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+    border-radius: 50%; background: var(--eiche);
+  }
+  .schalter.an { background: var(--bernstein); }
+  .schalter.an::after { left: 21px; background: var(--karte); }
+  .feld {
+    width: 100%; margin-top: 8px; padding: 12px; border-radius: var(--radius);
+    background: var(--seite); border: 1px solid var(--linie); color: var(--text); font-size: 16px;
+  }
+  .knopf {
+    width: 100%; margin-top: 14px; padding: 14px; border: 0; border-radius: 999px;
+    background: var(--bernstein); color: var(--nussbaum); font-size: 16px; font-weight: 600;
+    box-shadow: var(--schatten);
+  }
+  .knopf:hover { background: var(--bernstein-hover); color: var(--nussbaum); }
+  .knopf.leise { background: var(--vertiefung); color: var(--text); }
+  .leiste {
+    position: fixed; left: 0; right: 0; bottom: 0; background: var(--karte);
+    border-top: 1px solid var(--linie); display: flex; justify-content: center; gap: 6px;
+    padding: 8px 8px 22px;
+  }
+  .leiste button {
+    flex: 1; max-width: 140px; padding: 10px 6px; border: 0; border-radius: 999px;
+    background: transparent; color: var(--leise); font-size: 14px;
+  }
+  .leiste button.aktiv { background: var(--vertiefung); color: var(--text); font-weight: 600; }
+  .seite { display: none; }
+  .seite.aktiv { display: block; }
+  .tag { color: var(--eiche); font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
+  .verzierung { height: 1px; background: var(--linie); margin: 16px 0; }
+</style>
+</head>
+<body>
+<div class="rahmen">
+
+  <div class="hinweis">Entwurf zur Freigabe. Boho-Stil mit Holzoptik, nur Platzhalter, keine echten Daten, nichts gebaut.</div>
+
+  <!-- 1. Anmeldung -->
+  <section class="seite aktiv" id="s-anmeldung">
+    <h1>Anmelden</h1>
+    <p class="gruss">Name oder E-Mail und Passwort.</p>
+    <div class="karte">
+      <h2>Konto</h2>
+      <input class="feld" placeholder="Name oder E-Mail" disabled>
+      <input class="feld" placeholder="Passwort" type="password" disabled>
+      <button class="knopf" disabled>Anmelden</button>
+    </div>
+    <div class="karte">
+      <h2>Neues Konto mit Einladungscode</h2>
+      <input class="feld" placeholder="Einladungscode" disabled>
+      <button class="knopf leise" disabled>Konto erstellen</button>
+    </div>
+  </section>
+
+  <!-- 2. Dashboard -->
+  <section class="seite" id="s-dashboard">
+    <div class="holz"><h2 style="font-family:Fraunces,Georgia,serif;margin:0 0 4px">Hallo</h2><p style="margin:0;font-size:14px;opacity:.9">Datum steht hier.</p></div>
+    <div class="kacheln">
+      <div class="kachel"><b>App 1</b><span>Kurzer Satz</span></div>
+      <div class="kachel"><b>App 2</b><span>Kurzer Satz</span></div>
+      <div class="kachel"><b>App 3</b><span>Kurzer Satz</span></div>
+      <div class="kachel"><b>App 4</b><span>Kurzer Satz</span></div>
+    </div>
+    <div class="verzierung"></div>
+    <p class="gruss">Nur Apps, die freigegeben sind. Ein Tipp öffnet die App.</p>
+  </section>
+
+  <!-- 3. Heute -->
+  <section class="seite" id="s-heute">
+    <h1>Heute</h1>
+    <p class="gruss">Einträge aus den gewählten Funktionen.</p>
+    <div class="karte">
+      <h2>App 1</h2>
+      <div class="zeile"><span>Eintrag A</span><span class="schalter an"></span></div>
+      <div class="zeile"><span>Eintrag B</span><span class="schalter"></span></div>
+    </div>
+    <div class="karte">
+      <h2>App 2</h2>
+      <div class="zeile"><span>Eintrag C</span><span class="schalter an"></span></div>
+    </div>
+    <button class="knopf leise" onclick="zeige('s-funktionen')">Funktionen wählen</button>
+  </section>
+
+  <!-- 4. Funktionen wählen -->
+  <section class="seite" id="s-funktionen">
+    <h1>Funktionen wählen</h1>
+    <p class="gruss">Was auf „Heute“ erscheint. Julius muss nicht gefragt werden.</p>
+    <div class="tag">App 1</div>
+    <div class="karte">
+      <div class="zeile"><span>Funktion A</span><span class="schalter an"></span></div>
+      <div class="zeile"><span>Funktion B</span><span class="schalter"></span></div>
+    </div>
+    <div class="tag">App 2</div>
+    <div class="karte">
+      <div class="zeile"><span>Funktion C</span><span class="schalter an"></span></div>
+    </div>
+    <button class="knopf" onclick="zeige('s-heute')">Fertig</button>
+  </section>
+
+</div>
+
+<nav class="leiste">
+  <button class="aktiv" data-ziel="s-anmeldung" onclick="zeige('s-anmeldung')">Anmeldung</button>
+  <button data-ziel="s-dashboard" onclick="zeige('s-dashboard')">Start</button>
+  <button data-ziel="s-heute" onclick="zeige('s-heute')">Heute</button>
+  <button data-ziel="s-funktionen" onclick="zeige('s-funktionen')">Wählen</button>
+</nav>
+
+<script>
+  function zeige(id) {
+    document.querySelectorAll('.seite').forEach(s => s.classList.toggle('aktiv', s.id === id));
+    document.querySelectorAll('.leiste button').forEach(b => b.classList.toggle('aktiv', b.dataset.ziel === id));
+    window.scrollTo(0, 0);
+  }
+</script>
+</body>
+</html>
