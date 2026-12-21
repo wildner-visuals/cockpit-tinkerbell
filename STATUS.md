@@ -32,3 +32,6 @@ Ein Code, zwei Fassungen (`config.js`: `farben: 'partner'` = Lou/Tinkerbell, `fa
 - Look: Stylesheet komplett neu (vorher 61 KB Reste aus Jarvis, jetzt 19 KB). Kacheln mit App-Farbe, grüner/gelber Punkt zeigt, wie frisch der Stand ist. Schalter statt Kästchen bei „Einrichten“.
 - Funktion: Herunterziehen lädt neu, alle 5 Minuten leises Nachladen, letzter Stand erscheint sofort beim Öffnen (auch ohne Netz). Neu laden springt nicht mehr auf Heute.
 - Geprüft am Mac mit erfundenen Daten (Mock der Datenbank): beide Fassungen, Abhaken, Dashboard, Einrichten, Suche. Nicht geprüft: iPhone, echte Anmeldung, echte Daten, Herunterziehen per Touch.
+
+## 21.12.2026 Feinschliff-Durchgang
+- Knöpfe reagieren beim Antippen, sauberere Überschriften, sichtbarer Tastaturfokus; wo vorhanden: Support/Account scrollen mit statt zu verdecken, Anmelde-Tor in App-Farbe mit Symbol. Warum: Julius wollte alle Apps schöner und feiner. Geprüft: Mac (headless, erfundene Daten), nicht am iPhone.

@@ -289,3 +289,13 @@ body[data-look="hell"] .naechste .etikett { color: color-mix(in srgb, var(--c) 5
 @keyframes halo-ein { 0% { opacity: 0; transform: scale(1.7); } 40% { opacity: .5; } 100% { opacity: 0; transform: scale(.6); } }
 @keyframes glimmen { 50% { box-shadow: 0 0 95px color-mix(in srgb, var(--akzent) 70%, transparent); } }
 .pause-text { transition: opacity .4s; font-size: 28px; }
+
+/* ---------- Feinschliff 21.12. ---------- */
+h1, h2, h3 { text-wrap: balance; }
+p, li { text-wrap: pretty; }
+button, summary, [role="button"] { -webkit-tap-highlight-color: transparent; }
+button { transition: scale .1s ease-out, filter .15s ease-out; }
+button:active:not(:disabled) { scale: .97; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (hover: hover) { button:hover:not(:disabled) { filter: brightness(1.07); } }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } }
