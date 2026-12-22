@@ -1,3 +1,8 @@
+## 22.12.2026 abends: Lebender Hintergrund
+- Neu: `szene.js` (gemeinsamer Baustein aus `_gemeinsam`), Motiv: Feenstaub (Tinkerbell), im User-Cockpit Sternketten. Warum: Julius wollte alle Apps und Websites schöner, mit Animation im Hintergrund; jede soll ein eigenes, passendes Motiv haben.
+- 30 Bilder pro Sekunde, Pause beim Scrollen und im Hintergrund, Standbild bei „Bewegung reduzieren“. Warum: Akku und Lesbarkeit.
+- Geprüft am Mac (headless, hell und dunkel, erfundene Daten). Nicht geprüft: iPhone, Akkuverbrauch, angemeldete Ansicht mit echten Daten.
+
 # Status: Cockpit (Lou's Cockpit und User-Cockpit)
 
 Ein Code, zwei Fassungen (`config.js`: `farben: 'partner'` = Lou/Tinkerbell, `farben: 'user'` = User-Cockpit). Live: Lou = Repo `cockpit-tinkerbell`, User = Repo `cockpit-gast`. Beim Veröffentlichen alle Dateien außer `config.js` und `README.md` in beide Repos.

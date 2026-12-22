@@ -35,6 +35,7 @@
   // Registrierung: User-Cockpit mit eigenen Konten (E-Mail, Benutzername, Passwort). Apps nur nach Freischaltung durch Julius.
   const REG = !!C.registrierung;
   document.body.dataset.farben = C.farben || 'user';
+  if (C.farben === 'user') { const s = document.querySelector('script[data-szene]').dataset; s.szene = 'kette'; s.farben = '--akzent,--akzent2'; } // Feenstaub gehört nur zu Tinkerbell
   // Wörter je Fassung: Im User-Cockpit heißt der persönliche Bereich „Account“, Gruppen bleiben für Apps mit mehreren Personen.
   const WORTE = C.farben === 'user'
     ? { wort: 'Account', text: 'Mit Code auf einen Account zugreifen oder einen neuen Account anlegen.', neu: 'Oder neuen Account anlegen', knopf: 'Account anlegen', code: 'Account-Code' }
