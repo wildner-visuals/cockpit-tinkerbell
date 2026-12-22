@@ -208,7 +208,11 @@
         body: JSON.stringify({ refresh_token: s.refresh })
       });
     } catch (e) { return s.token; }          // offline: letzter Stand
-    if (!r.ok) { localStorage.removeItem(SITZUNG); return null; }
+    if (!r.ok) {
+      if (![400, 401, 403].includes(r.status)) return s.token;   // Server gerade gestört: angemeldet bleiben
+      localStorage.removeItem(SITZUNG); localStorage.removeItem(CACHE_K); gruppeSpeichern(null); gruppe = null;
+      return null;
+    }
     const t = await r.json();
     kontoSpeichern(t, s.name);
     return t.access_token;
@@ -220,11 +224,14 @@
     $('zu-login').addEventListener('click', () => { $('reg-form').hidden = true; $('konto-form').hidden = false; $('konto-fehler').textContent = ''; });
   }
   async function anmelden(email, passwort) {
-    const r = await fetch(C.url + '/auth/v1/token?grant_type=password', {
-      method: 'POST', cache: 'no-store',
-      headers: { apikey: C.key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password: passwort })
-    });
+    let r;
+    try {
+      r = await fetch(C.url + '/auth/v1/token?grant_type=password', {
+        method: 'POST', cache: 'no-store',
+        headers: { apikey: C.key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password: passwort })
+      });
+    } catch (e) { throw new Error('Keine Verbindung. Bitte später noch einmal.'); }
     if (!r.ok) throw new Error(r.status === 400 ? (REG ? 'E-Mail oder Passwort stimmt nicht.' : 'Passwort stimmt nicht.') : 'Anmeldung fehlgeschlagen (' + r.status + ').');
     const t = await r.json();
     let name = C.anzeigename;
@@ -317,21 +324,31 @@
   });
 
   /* ---------- Daten laden ---------- */
+  let datenVon = null;        // Gruppe, zu der feeds, Auswahl und Anordnung gehören
+  let cockpitDa = false;      // Auswahl und Anordnung sind bekannt; erst dann darf gespeichert werden
+  const layoutLeer = () => ({ reihe: [], bereiche: [], zu: {}, aus: [] });
   async function alleLaden() {
     stand('Lade …');
+    if (datenVon !== gruppe.id) { datenVon = gruppe.id; cockpitDa = false; feeds = {}; auswahl = {}; alleLayouts = {}; layout = layoutLeer(); }
     const ergebnisse = await Promise.allSettled(APPS.map((a) => lesen(a.grp || a.key)));
-    feeds = {};
+    const neu = {};
     let fehler = 0;
     ergebnisse.forEach((r, i) => {
-      if (r.status === 'fulfilled' && r.value) feeds[APPS[i].key] = { daten: r.value.daten, stand: r.value.stand };
-      else if (r.status === 'rejected') fehler++;
+      const key = APPS[i].key;
+      if (r.status === 'fulfilled') { if (r.value) neu[key] = { daten: r.value.daten, stand: r.value.stand }; }
+      else { fehler++; if (feeds[key]) neu[key] = feeds[key]; }   // nicht erreichbar: letzter Stand bleibt
     });
-    const ausw = await lesen('cockpit').catch(() => null);
-    auswahl = (ausw && ausw.daten && ausw.daten.auswahl) || {};
-    alleLayouts = (ausw && ausw.daten && ausw.daten.layouts) || {};
-    layout = alleLayouts[C.anzeigename] || (ausw && ausw.daten && ausw.daten.layout) || { reihe: [], bereiche: [], zu: {}, aus: [] };
-    stand(fehler ? 'Stand unvollständig (' + fehler + ' Fehler)' : 'Aktualisiert ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr');
-    letzteLadung = Date.now();
+    feeds = neu;
+    const alleWeg = APPS.length > 0 && fehler === APPS.length;
+    try {
+      const ausw = await lesen('cockpit');
+      auswahl = (ausw && ausw.daten && ausw.daten.auswahl) || {};
+      alleLayouts = (ausw && ausw.daten && ausw.daten.layouts) || {};
+      layout = alleLayouts[C.anzeigename] || (ausw && ausw.daten && ausw.daten.layout) || layoutLeer();
+      cockpitDa = true;
+    } catch (e) { fehler++; }
+    stand(alleWeg ? 'Offline · letzter Stand' : fehler ? 'Stand unvollständig (' + fehler + ' Fehler)' : 'Aktualisiert ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' Uhr');
+    letzteLadung = fehler ? 0 : Date.now();   // nach Fehlern sofort wieder versuchen, z. B. wenn das Netz zurück ist
     if (!fehler && gruppe) jsonMerken(CACHE_K, { g: gruppe.id, feeds, auswahl, alleLayouts, apps: APPS.map((a) => a.key), t: Date.now() });
   }
   let letzteLadung = 0;
@@ -341,7 +358,7 @@
     if (!c || !g0 || c.g !== g0.id || !(OHNE_KONTO || (sz && sz.token))) return false;
     if (!ALLE_APPS) ALLE_APPS = APPS.slice();
     APPS = ALLE_APPS.filter((a) => (c.apps || []).includes(a.key));
-    gruppe = g0; feeds = c.feeds || {}; auswahl = c.auswahl || {}; alleLayouts = c.alleLayouts || {};
+    gruppe = g0; datenVon = g0.id; cockpitDa = true; feeds = c.feeds || {}; auswahl = c.auswahl || {}; alleLayouts = c.alleLayouts || {};
     layout = alleLayouts[C.anzeigename] || { reihe: [], bereiche: [], zu: {}, aus: [] };
     zeige('app'); kachelnZeigen(); reiter('heute');
     stand('Gespeichert ' + vorText(new Date(c.t).toISOString()));
@@ -361,6 +378,7 @@
     Object.keys(layout.zu).forEach((k) => { if (!layout.bereiche.some((b) => b.id === layout.zu[k])) delete layout.zu[k]; });
   }
   async function layoutSpeichern() {
+    if (!cockpitDa) { meldung('Noch keine Verbindung. Die Änderung ist nicht gespeichert.', 'fehler'); return; }
     alleLayouts[C.anzeigename] = layout;
     try { await speichern('cockpit', { auswahl, layouts: alleLayouts }); } catch (err) { meldung(err.message, 'fehler'); }
   }
@@ -656,7 +674,7 @@
   /* Abschluss: kurzes Konfetti, einmal pro Tag, nur wenn die Bewegung erlaubt ist */
   function feiern() {
     vibrieren([30, 60, 30]);
-    toast('Alles geschafft für heute.');
+    if ($('toast').hidden) toast('Alles geschafft für heute.');   // „Rückgängig“ bleibt stehen
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const box = el('div', null, 'konfetti'); box.setAttribute('aria-hidden', 'true');
     const farben = ['var(--akzent)', 'var(--akzent2)', 'var(--gut)', 'var(--warn)'];
@@ -695,6 +713,8 @@
     const h = new Date().getHours();
     $('gruss').textContent = (h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 17 ? 'Guten Tag' : 'Guten Abend') + (name ? ', ' + name : '');
     const st = heuteStand();
+    // Zuerst den heutigen Stand merken, sonst zählt die Serie beim letzten Haken noch den alten
+    if (st.faellig.length) { const v = jsonLesen(VERL_K, {}); v[tagKey()] = { d: st.fertig.length, t: st.faellig.length }; Object.keys(v).sort().slice(0, -30).forEach((k) => delete v[k]); jsonMerken(VERL_K, v); }
     const datum = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
     const serie = serieTage(st);
     $('heute-sub').textContent = datum + (st.faellig.length ? ' · ' + (st.offen.length ? st.offen.length + ' offen' : 'alles erledigt') : '') + (serie > 1 ? ' · Serie: ' + serie + ' Tage' : '');
@@ -703,7 +723,6 @@
     wocheZeichnen(st);
     if (wochenTag > 0) { tagListe(st); return; }
     const zahl = $('heute-zahl'); zahl.hidden = !st.offen.length; zahl.textContent = st.offen.length;
-    if (st.faellig.length) { const v = jsonLesen(VERL_K, {}); v[tagKey()] = { d: st.fertig.length, t: st.faellig.length }; Object.keys(v).sort().slice(0, -30).forEach((k) => delete v[k]); jsonMerken(VERL_K, v); }
 
     if (!st.alle.length) {
       const leer = el('div', null, 'leer');
@@ -792,6 +811,7 @@
     if (!gezeigt) liste.appendChild(el('p', 'Noch keine Funktionen. Sobald eine App ihre Funktionen in der Gruppe ablegt, erscheinen sie hier.', 'leise'));
   }
   $('auswahl-speichern').addEventListener('click', async () => {
+    if (!cockpitDa) { meldung('Noch keine Verbindung. Bitte zuerst aktualisieren.', 'fehler'); return; }
     try {
       await speichern('cockpit', { auswahl: auswahlNeu, layouts: alleLayouts });
       auswahl = auswahlNeu;
@@ -835,7 +855,10 @@
   }
   $('pause-start').addEventListener('click', pauseStart);
   lookSetzen(jsonLesen(LOOK_K, 'auto'));
-  if (window.matchMedia) matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => lookSetzen(jsonLesen(LOOK_K, 'auto')));
+  if (window.matchMedia) {
+    const mq = matchMedia('(prefers-color-scheme: light)'), neu = () => lookSetzen(jsonLesen(LOOK_K, 'auto'));
+    if (mq.addEventListener) mq.addEventListener('change', neu); else if (mq.addListener) mq.addListener(neu);   // älteres iPad
+  }
   $('look-wahl').addEventListener('click', () => lookSetzen(LOOKS[(LOOKS.indexOf(jsonLesen(LOOK_K, 'auto')) + 1) % 3], true));
   const fokusText = () => { $('fokus-text').textContent = 'Fokus: ' + (fokusAn() ? 'An' : 'Aus'); };
   fokusText();
@@ -906,7 +929,7 @@
   /* ---------- Ziehen zum Aktualisieren und stilles Nachladen ---------- */
   (function () {
     const z = $('zieh'); let y0 = null, zug = 0;
-    const frei = () => !$('app').hidden && $('blatt-hg').hidden && $('suche-hg').hidden && window.scrollY <= 0;
+    const frei = () => !$('app').hidden && !anordnen && $('blatt-hg').hidden && $('suche-hg').hidden && $('pause-hg').hidden && window.scrollY <= 0;
     document.addEventListener('touchstart', (e) => { y0 = frei() ? e.touches[0].clientY : null; zug = 0; }, { passive: true });
     document.addEventListener('touchmove', (e) => {
       if (y0 === null) return;
@@ -1005,13 +1028,17 @@
       $('person').textContent = 'Angemeldet als ' + sitzungLesen().name;
       // Tinkerbell (Partner-Fassung): immer ihr Account, ohne Code. Mit Registrierung gehört der Account immer zur Anmeldung.
       // Das User-Cockpit ohne Registrierung nimmt den Account auf diesem Gerät.
+      const vorher = gruppe;
       if (C.farben !== 'user' || REG) gruppe = null;
       if (REG) { await freigabenLaden(tok); await sichtbarkeitAnwenden(); }
       if (!gruppe) {
         try {
           const konto = await rpc('konto_gruppe', { p_name: REG ? sitzungLesen().name : C.gruppenName }, tok);
           if (konto && konto[0]) { gruppe = { id: konto[0].id, name: konto[0].name, code: konto[0].code }; gruppeSpeichern(gruppe); }
-        } catch (err) { meldung(err.message, 'fehler'); }
+        } catch (err) {
+          meldung(err.message, 'fehler');
+          if (/^Keine Verbindung/.test(err.message)) gruppe = vorher;   // ohne Netz beim bisherigen Account bleiben
+        }
       }
     }
     if (!gruppe) { zeige('gruppe'); return; }
@@ -1019,7 +1046,7 @@
     try {
       await alleLaden();
       kachelnZeigen();
-      reiter(erstStart ? 'heute' : aktuell);
+      reiter(aktuell);   // wer schon gewechselt hat, bleibt dort
       erstStart = false;
     } catch (err) { meldung(err.message, 'fehler'); stand('Offline'); }
   }

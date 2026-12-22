@@ -2,6 +2,14 @@
 
 Ein Code, zwei Fassungen (`config.js`: `farben: 'partner'` = Lou/Tinkerbell, `farben: 'user'` = User-Cockpit). Live: Lou = Repo `cockpit-tinkerbell`, User = Repo `cockpit-gast`. Beim Veröffentlichen alle Dateien außer `config.js` und `README.md` in beide Repos.
 
+## Stand 22.12.2026: Fehlerrunde (cockpit-v24, beide Fassungen)
+- Start ohne Netz zeigt den letzten Stand. Vorher sprang die App auf „Gruppe beitreten“ oder leerte „Heute“. Warum: fehlgeschlagene Abrufe wurden wie „keine Daten“ behandelt.
+- Anordnen und „Einrichten“ speichern erst, wenn die Datenbank oder der letzte Stand gelesen ist. Warum: sonst hätte ein Start ohne Netz Auswahl und Anordnung aller mit leeren Werten überschrieben.
+- Eine kurze Serverstörung beim Erneuern der Anmeldung meldet nicht mehr ab (nur noch bei 400/401/403).
+- Serie zählt beim letzten Haken sofort mit; „Rückgängig“ wird nicht mehr vom Abschluss-Hinweis verdrängt; Ziehen beim Anordnen oder in der Atempause lädt nicht mehr neu; Tipp auf eine Nachricht öffnet das Cockpit statt der Startseite der Domain; ältere iPads brechen beim Look-Wechsel nicht ab.
+- Geprüft am Mac mit erfundenen Daten (Datenbank-Attrappe), beide Fassungen. Nicht geprüft: iPhone, echte Anmeldung, Push.
+- Offen: der einmalige Push-Hinweis (push.js, alle Apps) nennt einen „Support-Knopf oben“, den die Cockpits nicht haben. Nicht geändert, weil gemeinsamer Text.
+
 ## Stand 22.12.2026: Apps sortieren (cockpit-v22)
 - Auf der Apps-Seite neben „Anordnen“: Manuell, Meist genutzt, A–Z, Z–A (innerhalb jedes Bereichs). Warum: bei vielen Apps nicht alles von Hand ordnen. Ziehen oder Pfeile in einer Sortierung übernehmen sie als neue eigene Reihenfolge. Je Gerät. Offen: nur mit Schein-Konto am Mac geprüft. Das Cockpit hat keine Umschaltung groß/klein (nur Jarvis).
 
