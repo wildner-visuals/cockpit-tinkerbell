@@ -13,7 +13,7 @@ Ein Code, zwei Fassungen (`config.js`: `farben: 'partner'` = Lou/Tinkerbell, `fa
 - Eine kurze Serverstörung beim Erneuern der Anmeldung meldet nicht mehr ab (nur noch bei 400/401/403).
 - Serie zählt beim letzten Haken sofort mit; „Rückgängig“ wird nicht mehr vom Abschluss-Hinweis verdrängt; Ziehen beim Anordnen oder in der Atempause lädt nicht mehr neu; Tipp auf eine Nachricht öffnet das Cockpit statt der Startseite der Domain; ältere iPads brechen beim Look-Wechsel nicht ab.
 - Geprüft am Mac mit erfundenen Daten (Datenbank-Attrappe), beide Fassungen. Nicht geprüft: iPhone, echte Anmeldung, Push.
-- Offen: der einmalige Push-Hinweis (push.js, alle Apps) nennt einen „Support-Knopf oben“, den die Cockpits nicht haben. Nicht geändert, weil gemeinsamer Text.
+- Erledigt (cockpit-v26): Der Satz zum Support-Knopf steht im einmaligen Push-Hinweis der beiden Cockpits nicht mehr. Grund: Dort gibt es den Knopf nicht (Julius, 22.12.2026). Die Bedingung steht auch in `_gemeinsam/push.js`, damit ein neues Verteilen sie nicht überschreibt.
 
 ## Stand 22.12.2026: Apps sortieren (cockpit-v22)
 - Auf der Apps-Seite neben „Anordnen“: Manuell, Meist genutzt, A–Z, Z–A (innerhalb jedes Bereichs). Warum: bei vielen Apps nicht alles von Hand ordnen. Ziehen oder Pfeile in einer Sortierung übernehmen sie als neue eigene Reihenfolge. Je Gerät. Offen: nur mit Schein-Konto am Mac geprüft. Das Cockpit hat keine Umschaltung groß/klein (nur Jarvis).
