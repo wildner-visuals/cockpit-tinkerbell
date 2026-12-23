@@ -219,6 +219,7 @@
     return t.access_token;
   }
   $('konto-text').textContent = REG ? 'Melde dich an oder erstelle ein Konto. Apps schaltet Julius für dich frei.' : 'Anmelden als ' + C.anzeigename + '.';
+  if (C.konto) { $('kontoname').value = C.konto; $('kontoname').hidden = false; $('kontoname-label').hidden = false; }
   if (REG) {
     $('email').hidden = false; $('email-label').hidden = false; $('email').required = true; $('zu-reg').hidden = false;
     $('zu-reg').addEventListener('click', () => { $('konto-form').hidden = true; $('reg-form').hidden = false; $('konto-fehler').textContent = ''; });

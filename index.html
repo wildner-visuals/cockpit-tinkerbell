@@ -24,7 +24,10 @@
       <p class="leise" id="konto-text"></p>
       <form id="konto-form" class="block">
         <label class="leise" for="email" id="email-label" hidden>E-Mail</label>
-        <input id="email" type="email" autocomplete="email" hidden>
+        <input id="email" type="email" autocomplete="username" hidden>
+        <!-- Festes Konto: Namensfeld, damit Passwort-Manager den Login erkennen -->
+        <label class="leise" for="kontoname" id="kontoname-label" hidden>Name</label>
+        <input id="kontoname" name="username" type="text" autocomplete="username" readonly hidden>
         <label class="leise" for="passwort">Passwort</label>
         <input id="passwort" type="password" autocomplete="current-password" required>
         <button type="submit" class="knopf">Anmelden</button>
